@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}NBA Predictions{% endblock %}</title>
+  <meta name="description" content="Live NBA scores and box scores with model-based game and player predictions.">
+  <link rel="stylesheet" href="/static/style.css?v={{ css_v }}">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="/">🏀 NBA Predictions</a>
+    <nav class="menu">
+      <a href="/?date={{ nav.date }}" class="{{ 'on' if page == 'fixtures' }}">Scores</a>
+      <a href="/predictions?date={{ nav.date }}" class="{{ 'on' if page == 'predictions' }}">Predictions</a>
+      <a href="/confidence?date={{ nav.date }}" class="{{ 'on' if page == 'confidence' }}">Confidence</a>
+      <a href="/accuracy?date={{ nav.date }}" class="{{ 'on' if page == 'accuracy' }}">Accuracy</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  {% block datebar %}
+  <div class="datebar">
+    <a class="btn" href="{{ nav.prev_url }}" aria-label="Previous day">‹</a>
+    <span class="date">{{ nav.label }}{% if nav.date == nav.today %} · today{% endif %}</span>
+    <a class="btn" href="{{ nav.next_url }}" aria-label="Next day">›</a>
+    {% if nav.date != nav.today %}<a class="link" href="{{ nav.today_url }}">Back to today</a>{% endif %}
+  </div>
+  <p class="hint">Dates follow the US (Eastern) schedule; tip-off times are shown in your local time.</p>
+  {% endblock %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="wrap foot">
+  Predictions come from a model trained on five seasons of NBA box scores and are published about an hour before the first game of the day.
+  For information only, not betting advice.
+</footer>
+<script>
+  // tip-off times: UTC in the HTML, shown in the visitor's own time zone
+  document.querySelectorAll('time.local').forEach(function (el) {
+    var d = new Date(el.getAttribute('datetime'));
+    if (!isNaN(d)) el.textContent = d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+  });
+</script>
+</body>
+</html>

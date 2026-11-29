@@ -62,6 +62,9 @@ PROPS_SCHEMA = [
     *[S(f"{k}_{q}", "FLOAT") for k in ("pts", "trb", "ast", "fg3", "stl", "blk") for q in ("p10", "p90")],
     S("prob_pts_20", "FLOAT"), S("prob_pts_30", "FLOAT"), S("prob_trb_10", "FLOAT"),
     S("prob_ast_10", "FLOAT"), S("prob_fg3_3", "FLOAT"), S("probabilities_json", "STRING"),
+    # sportsbook line at prediction time (reference only) and model P(over the line)
+    *[S(f"{c}_{k}", "FLOAT") for k in ("pts", "trb", "ast", "fg3")
+      for c in ("line", "over_odds", "under_odds", "p_over")],
 ]
 
 V_GAMES = f"""
@@ -186,6 +189,8 @@ def save_predictions(output: dict, model_version: str) -> dict:
         "prob_ast_10": p.get("probabilities", {}).get("ast_10+"),
         "prob_fg3_3": p.get("probabilities", {}).get("fg3_3+"),
         "probabilities_json": json.dumps(p.get("probabilities", {})),
+        **{f"{c}_{k}": p.get(f"{c}_{k}") for k in ("pts", "trb", "ast", "fg3")
+           for c in ("line", "over_odds", "under_odds", "p_over")},
     } for p in output["player_props"] if p["game_id"] in ids])
 
     params = [bigquery.ArrayQueryParameter("ids", "STRING", ids)]

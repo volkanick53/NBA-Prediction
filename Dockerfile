@@ -16,5 +16,8 @@ COPY engine/ engine/
 COPY models/*.py models/
 COPY models/game_model.json models/props_*.json models/
 
-# default: today's slate (US Eastern date); Cloud Scheduler can override args
+# Cloud Scheduler fires every 15 min; --auto predicts the whole slate ~1 h before the
+# first tip-off and exits immediately otherwise. Manual run for a date:
+#   gcloud run jobs execute nba-daily-predictions --args="--date,20261201"
 ENTRYPOINT ["python", "-m", "engine.live_engine", "--out-dir", "data/output"]
+CMD ["--auto"]

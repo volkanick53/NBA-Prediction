@@ -3,9 +3,9 @@
 # Deploys the daily NBA prediction engine to Google Cloud:
 #   Cloud Run Job  (container built from ./Dockerfile by Cloud Build)
 #   Cloud Storage  bucket mounted at /app/data  (ESPN cache, BigQuery cache, JSON outputs)
-#   Cloud Scheduler  2 runs per day, US Eastern time:
-#       10:00 ET  (TR 18:00)  first prediction of the day's slate
-#       17:30 ET  (TR 01:30)  refresh with the latest injury report before tip-off
+#   Cloud Scheduler  polls every 15 min, 20:00-06:00 Turkey time (all possible NBA
+#                    first tip-offs); the job (--auto) predicts the whole slate once,
+#                    ~1 h before the first tip-off, and exits at once otherwise
 #   Predictions -> BigQuery nba_analytics.pred_games / pred_player_props
 #
 # Safe to re-run: existing resources are kept, the job image is updated.
@@ -59,20 +59,26 @@ echo "== 5/6 Scheduler may start the job"
 gcloud run jobs add-iam-policy-binding "$JOB" --region "$REGION" \
   --member="serviceAccount:$SA" --role=roles/run.invoker >/dev/null
 
-echo "== 6/6 Schedules (America/New_York)"
+echo "== 6/6 Schedule (Europe/Istanbul)"
+TZ_SCHED="Europe/Istanbul"
 schedule() {   # name cron
   if gcloud scheduler jobs describe "$1" --location "$REGION" >/dev/null 2>&1; then
     gcloud scheduler jobs update http "$1" --location "$REGION" --schedule "$2" \
-      --time-zone "America/New_York" --uri "$RUN_URI" --http-method POST \
+      --time-zone "$TZ_SCHED" --uri "$RUN_URI" --http-method POST \
       --oauth-service-account-email "$SA"
   else
     gcloud scheduler jobs create http "$1" --location "$REGION" --schedule "$2" \
-      --time-zone "America/New_York" --uri "$RUN_URI" --http-method POST \
+      --time-zone "$TZ_SCHED" --uri "$RUN_URI" --http-method POST \
       --oauth-service-account-email "$SA"
   fi
 }
-schedule nba-predictions-morning "0 10 * * *"
-schedule nba-predictions-pretip  "30 17 * * *"
+schedule nba-predictions-auto "*/15 20-23,0-5 * * *"
+# older fixed-time schedules (replaced by the auto schedule)
+for OLD in nba-predictions-morning nba-predictions-pretip; do
+  if gcloud scheduler jobs describe "$OLD" --location "$REGION" >/dev/null 2>&1; then
+    gcloud scheduler jobs delete "$OLD" --location "$REGION" --quiet
+  fi
+done
 
 echo
 echo "Done. Run once now:   gcloud run jobs execute $JOB --region $REGION --wait"

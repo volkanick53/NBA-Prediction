@@ -24,7 +24,7 @@ flowchart LR
     M --> P[(BigQuery<br/>pred_games<br/>pred_player_props)]
     P --> G[(Grading views<br/>v_game_prediction_results<br/>v_player_prop_results)]
     CUR --> G
-    SCH[Cloud Scheduler<br/>10:00 & 17:30 ET] --> JOB[Cloud Run Job<br/>Docker] --> FE
+    SCH[Cloud Scheduler<br/>every 15 min · runs 1 h<br/>before first tip-off] --> JOB[Cloud Run Job<br/>Docker] --> FE
     GCS[(Cloud Storage<br/>cache volume)] <--> JOB
 ```
 
@@ -36,7 +36,7 @@ flowchart LR
 | Modeling | Ridge regression (game margin / total), XGBoost (player props), empirical conditional distributions |
 | Serving | Cloud Run Job (Docker) + Cloud Scheduler, GCS-mounted cache, least-privilege service account |
 | Tracking | Pre-tip-off predictions upserted to BigQuery; SQL views grade them as games finish |
-| API / UI | FastAPI (`api/`), Next.js dashboard (`frontend/`, in progress) |
+| Website | FastAPI + Jinja2 (`api/`): live fixtures & box scores (ESPN), predictions, confidence lines, nightly accuracy + JSON API |
 
 ---
 
@@ -119,7 +119,7 @@ pip install -r requirements.txt
 python -m engine.live_engine                  # today's slate (US Eastern date) -> BigQuery + output/
 python -m engine.live_engine --days-ahead 1   # tomorrow's slate
 python models/train.py                        # retrain + full validation report
-uvicorn api.main:app --reload                 # REST API
+uvicorn api.main:app --reload                 # website + JSON API on :8000
 bash deploy/gcp_deploy.sh                     # Cloud Run Job + Cloud Scheduler (idempotent)
 ```
 
@@ -142,11 +142,10 @@ models/        training & validation script, trained models (JSON), evaluation r
                season-long simulations (legacy pipeline, calibrated to market win totals)
 etl/           Basketball-Reference scrapers and BigQuery loaders (historical warehouse)
 sql/           BigQuery table schemas and views
-api/           FastAPI service
-frontend/      Next.js dashboard (work in progress)
+api/           website (FastAPI + Jinja2 templates) and JSON API
 deploy/        Google Cloud deployment script
 Dockerfile     container for the Cloud Run Job
 ```
 
 **Stack:** Python · pandas · NumPy · SciPy · XGBoost · BigQuery · Cloud Run Jobs ·
-Cloud Scheduler · Cloud Storage · Cloud Build · Docker · FastAPI · Next.js
+Cloud Scheduler · Cloud Storage · Cloud Build · Docker · FastAPI · Jinja2

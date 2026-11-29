@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Confidence · NBA Predictions{% endblock %}
+{% block content %}
+<form class="filters" method="get">
+  <input type="hidden" name="date" value="{{ nav.date }}">
+  <label>Stat
+    <select name="stat" onchange="this.form.submit()">
+      {% for k, v in stats.items() %}<option value="{{ k }}" {{ 'selected' if k == stat }}>{{ v[2] }}</option>{% endfor %}
+    </select></label>
+  <label>Min. confidence
+    <select name="conf" onchange="this.form.submit()">
+      {% for l in levels %}<option value="{{ l }}" {{ 'selected' if l == conf }}>{{ 'All lines' if l == 50 else l ~ '%+' }}</option>{% endfor %}
+    </select></label>
+  <label>Game
+    <select name="game" onchange="this.form.submit()">
+      <option value="">All games</option>
+      {% for g in games %}<option value="{{ g.id }}" {{ 'selected' if g.id == game_id }}>{{ g.away.abbr }} @ {{ g.home.abbr }}</option>{% endfor %}
+    </select></label>
+  <noscript><button>Show</button></noscript>
+</form>
+<p class="hint">For each player's Vegas line, does the model expect him to finish above or below it — and how sure is it?</p>
+
+<details class="card glossary">
+  <summary>How to read this table</summary>
+  <dl>
+    <dt>Vegas line</dt>
+    <dd>The number the sportsbooks (DraftKings) set for the player, e.g. <i>6.5 rebounds</i>. Books place it where "above" and
+      "below" are roughly equally likely, so no one can be 90% sure about it — realistic confidence is 50–65%.</dd>
+    <dt>Model's call</dt>
+    <dd><b>Over</b> = the model expects the player to finish above the line (7+ for a 6.5 line);
+      <b>Under</b> = below it (6 or fewer).</dd>
+    <dt>Our confidence</dt>
+    <dd>The chance the model's call is right. It is calibrated on past games: calls shown at 60% were right about 60% of the
+      time (calls at 58%+ were right ~61% of the time). The table is sorted by this column.</dd>
+    <dt>Vegas implied %</dt>
+    <dd>How likely Vegas itself thinks the same outcome is, read from its prices with the bookmaker margin removed.
+      Close to our confidence = the model agrees with Vegas; well below it = the model sees something Vegas doesn't
+      (or is wrong).</dd>
+    <dt>Raw model %</dt>
+    <dd>The model's probability before calibration, shown for transparency. Raw numbers are over-confident against real
+      lines (raw 74% was right only ~58% of the time), which is why "Our confidence" is pulled toward Vegas.</dd>
+    <dt>Projected</dt>
+    <dd>The value the model expects on average for this player tonight.</dd>
+    <dt>Actual · Call correct?</dt>
+    <dd>Filled in when the game is final: the real value and whether the call was right (✓) or wrong (✗).
+      "Did not play" = the call does not count.</dd>
+  </dl>
+</details>
+
+{% if not rows %}<p class="empty">No lines for this selection{% if conf > 50 %} at {{ conf }}%+ — try a lower minimum{% endif %}.</p>{% endif %}
+<div class="scroll">
+<table class="tbl">
+  <thead><tr><th>#</th><th class="l">Player</th>
+    <th class="l" title="Over = expected above the Vegas line, Under = below it">Model's call<br><span class="sub-h">vs Vegas line</span></th>
+    <th title="Calibrated chance the model's call is right">Our<br>confidence</th>
+    <th title="Vegas' own probability for the same outcome (bookmaker margin removed)">Vegas<br>implied %</th>
+    <th class="muted" title="Model probability before calibration">Raw<br>model %</th>
+    <th title="Model's expected value for the player tonight">Projected</th>
+    <th title="Real value once the game is final">Actual</th>
+    <th class="l" title="Was the model's call right?">Call<br>correct?</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td class="muted">{{ loop.index }}</td>
+      <td class="l">{{ r.player }} <span class="pos">{{ r.team }}</span></td>
+      <td class="l"><b>{{ r.pick }} {{ "%.1f"|format(r.line) }}</b></td>
+      <td><b>{{ "%.0f"|format(100 * r.conf) }}%</b></td>
+      <td>{{ "%.0f"|format(100 * r.market) }}%</td>
+      <td class="muted">{{ "%.0f"|format(100 * r.model) }}%</td>
+      <td class="muted">{{ "%.1f"|format(r.proj) }}</td>
+      <td>{% if r.actual is not none %}{{ "%.0f"|format(r.actual) }}{% endif %}</td>
+      <td class="l">
+        {% if r.actual is not none %}
+          {% if r.hit %}<span class="ok">✓ correct</span>{% else %}<span class="bad">✗ wrong</span>{% endif %}
+        {% elif r.dnp %}<span class="muted">did not play</span>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% set graded = rows | selectattr('hit', 'ne', none) | list %}
+{% if graded %}
+  {% set won = graded | selectattr('hit') | list | length %}
+  <p class="hint">Finished games: {{ won }} of {{ graded | length }} calls correct
+    ({{ "%.0f"|format(100 * won / graded|length) }}%; average confidence {{ "%.0f"|format(100 * (graded | map(attribute='conf') | sum) / graded|length) }}%).
+    <span class="muted">Raw model % = the model's probability before calibration, shown for transparency.</span></p>
+{% endif %}
+{% endblock %}

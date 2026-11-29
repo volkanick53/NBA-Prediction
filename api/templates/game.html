@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}{{ g.away.abbr }} @ {{ g.home.abbr }} · NBA Predictions{% endblock %}
+{% block datebar %}<p><a class="link" href="/?date={{ nav.date }}">‹ Back to scores</a></p>{% endblock %}
+{% block content %}
+<section class="card head">
+  {% for side in ['away', 'home'] %}
+    {% set t = g[side] %}
+    <div class="side {{ side }} {{ 'won' if g.state == 'post' and t.winner }}">
+      <img src="{{ t.logo }}" alt="" width="56" height="56">
+      <div><div class="big">{{ t.name }}</div><div class="rec">{{ t.record }}{% if side == 'home' %} · home{% endif %}</div></div>
+      <div class="bigscore">{{ t.score if g.state != 'pre' else '' }}</div>
+    </div>
+  {% endfor %}
+  <div class="status {{ g.state }}">{% if g.state == 'pre' %}Tip-off <time class="local" datetime="{{ g.start_iso }}">{{ g.start_iso[11:16] }} UTC</time>{% else %}{{ g.status }}{% endif %}</div>
+</section>
+
+<div class="tabs">
+  <a href="?date={{ nav.date }}&tab=box" class="{{ 'on' if tab == 'box' }}">Box score</a>
+  <a href="?date={{ nav.date }}&tab=predictions" class="{{ 'on' if tab == 'predictions' }}">Our predictions</a>
+</div>
+
+{% if tab == 'box' %}
+  {% if g.state == 'pre' %}<p class="empty">The box score appears here once the game starts.</p>{% endif %}
+  {% for t in g.box %}
+    <h3 class="teamtitle"><img src="{{ t.logo }}" alt="" width="22" height="22"> {{ t.name }}</h3>
+    <div class="scroll">
+    <table class="tbl">
+      <thead><tr><th class="l">Player</th>{% for lab in t.labels %}<th>{{ lab }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for p in t.players %}
+        {% if loop.first or (not p.starter and loop.previtem.starter) %}
+          <tr class="sub"><td colspan="{{ t.labels|length + 1 }}">{{ 'Starters' if p.starter else 'Bench' }}</td></tr>
+        {% endif %}
+        <tr class="{{ 'dnp' if p.dnp }}">
+          <td class="l">{{ p.name }} <span class="pos">{{ p.pos }}</span></td>
+          {% if p.dnp %}<td colspan="{{ t.labels|length }}" class="l muted">{{ p.reason or 'Did not play' }}</td>
+          {% else %}{% for lab in t.labels %}<td>{{ p.stats.get(lab, '') }}</td>{% endfor %}{% endif %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  {% endfor %}
+
+{% else %}
+  {% if not p %}
+    <p class="empty">No prediction for this game yet. Predictions are published about an hour before the first game of the day.</p>
+  {% else %}
+    {% set hw = p.home_win_prob %}
+    <section class="card pred">
+      <div class="predscore">
+        <div><span class="muted">{{ g.away.abbr }}</span> <b>{{ "%.1f"|format(p.pred_away_score) }}</b></div>
+        <div class="dash">–</div>
+        <div><b>{{ "%.1f"|format(p.pred_home_score) }}</b> <span class="muted">{{ g.home.abbr }}</span></div>
+      </div>
+      <div class="bar"><span style="width: {{ (1 - hw) * 100 }}%">{{ g.away.abbr }} {{ "%.0f"|format(100 * (1 - hw)) }}%</span><span style="width: {{ hw * 100 }}%">{{ g.home.abbr }} {{ "%.0f"|format(100 * hw) }}%</span></div>
+      <div class="facts">
+        <span class="tag">{{ label }}</span>
+        <span>Spread: {{ g.home.abbr }} {{ "%+.1f"|format(p.pred_spread) }}</span>
+        <span>Total: {{ "%.1f"|format(p.pred_total) }}</span>
+        {% if g.state == 'post' %}
+          {% set act = (g.home.score|float) - (g.away.score|float) %}
+          <span>Final: {{ g.home.abbr }} {{ "%+.0f"|format(act) }} ·
+            {% if (hw >= 0.5) == (act > 0) %}<b class="ok">winner correct ✓</b>{% else %}<b class="bad">winner wrong ✗</b>{% endif %}</span>
+        {% endif %}
+      </div>
+      {% if p.injuries_out %}<p class="muted small">Out: {{ p.injuries_out }}</p>{% endif %}
+      {% if breakouts %}
+        <p class="small">Breakout watch (chance of 20+ points):
+        {% for b in breakouts %}<b>{{ b.player }}</b> {{ "%.0f"|format(100 * (b.prob_20_plus or 0)) }}%{{ ", " if not loop.last }}{% endfor %}</p>
+      {% endif %}
+    </section>
+
+    {% for team in [g.away.abbr, g.home.abbr] %}
+      <h3 class="teamtitle">{{ team }}</h3>
+      <div class="scroll">
+      <table class="tbl">
+        <thead><tr><th class="l">Player</th><th>Min</th><th>Pts</th><th class="muted">range</th><th>Reb</th><th>Ast</th><th>3PM</th><th>20+ pts</th></tr></thead>
+        <tbody>
+        {% for r in rows if r.team == team %}
+          {% set a = actual.get(r.espn_id) %}
+          <tr>
+            <td class="l">{{ r.player_name }}{% if r.injury_status %} <span class="tag warn">{{ r.injury_status }}</span>{% endif %}</td>
+            <td>{{ "%.0f"|format(r.proj_minutes) }}{% if a %}<div class="act">{{ "%.0f"|format(a.minutes) }}</div>{% endif %}</td>
+            <td><b>{{ "%.1f"|format(r.proj_pts) }}</b>{% if a %}<div class="act {{ 'ok' if (a.pts - r.proj_pts)|abs < 0.5 }}">{{ "%.0f"|format(a.pts) }}</div>{% endif %}</td>
+            <td class="muted">{% if r.pts_p10 is not none %}{{ "%.0f"|format(r.pts_p10) }}–{{ "%.0f"|format(r.pts_p90) }}{% endif %}</td>
+            <td>{{ "%.1f"|format(r.proj_trb) }}{% if a %}<div class="act {{ 'ok' if (a.trb - r.proj_trb)|abs < 0.5 }}">{{ "%.0f"|format(a.trb) }}</div>{% endif %}</td>
+            <td>{{ "%.1f"|format(r.proj_ast) }}{% if a %}<div class="act {{ 'ok' if (a.ast - r.proj_ast)|abs < 0.5 }}">{{ "%.0f"|format(a.ast) }}</div>{% endif %}</td>
+            <td>{{ "%.1f"|format(r.proj_fg3) }}{% if a %}<div class="act {{ 'ok' if (a.fg3 - r.proj_fg3)|abs < 0.5 }}">{{ "%.0f"|format(a.fg3) }}</div>{% endif %}</td>
+            <td>{% if r.prob_pts_20 is not none %}{{ "%.0f"|format(100 * r.prob_pts_20) }}%{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    {% endfor %}
+    <p class="hint">Bold = projected value; "range" = where the player lands in 80% of games.
+      {% if actual %} The small number below is the actual value; green = within 0.5 of the projection.{% endif %}</p>
+  {% endif %}
+{% endif %}
+{% endblock %}

@@ -39,7 +39,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import norm
 
-from engine import data, espn_client as espn, espn_history as hist, market
+from engine import data, espn_client as espn, espn_history as hist, market, prop_lines
 from engine.features import (TEAM_FEATS, FeatureParams, game_table, latest_states, player_states,
                              scale_minutes, team_features_from_states, team_vector)
 from engine.game_model import (PROP_FEATS, PROP_RATE_STATS, PROP_STATS, PROP_THRESHOLDS, GameModel,
@@ -80,6 +80,52 @@ def us_today() -> date_cls:
     """NBA slates are keyed by US Eastern date (a TR-night game belongs to the previous US day)."""
     from zoneinfo import ZoneInfo
     return datetime.now(ZoneInfo("America/New_York")).date()
+
+
+LEAD_MINUTES = 60          # predict the whole slate this long before the first tip-off
+# Cloud Scheduler polls every 15 min, 20:00-06:00 Turkey time (deploy/gcp_deploy.sh).
+
+
+def done_marker(out_dir: Path, date_str: str, kind: str = "predicted") -> Path:
+    """Marker in the (GCS-mounted) output dir: this US date was already handled."""
+    return out_dir / "markers" / f"{kind}_{date_str}"
+
+
+def auto_action(out_dir: Path, now_utc: datetime | None = None) -> str:
+    """
+    Scheduler mode (runs every poll):
+      * 'predict'  - the first tip-off is <= LEAD_MINUTES away (or already passed while
+                     games are still to start) and today's slate is not predicted yet;
+                     catches up if the polling window opens late (e.g. noon ET games)
+      * 'results'  - no games today: refresh season results once
+      * 'skip'     - otherwise
+    """
+    from zoneinfo import ZoneInfo
+    now_utc = now_utc or datetime.now(timezone.utc)
+    date_str = now_utc.astimezone(ZoneInfo("America/New_York")).strftime("%Y%m%d")
+    if done_marker(out_dir, date_str).exists():
+        log.info("Slate %s already predicted - skipping", date_str)
+        return "skip"
+    slate = espn.get_scoreboard(date_str)
+    if not slate:
+        if done_marker(out_dir, date_str, "results").exists():
+            return "skip"
+        log.info("No games on %s - refreshing results", date_str)
+        return "results"
+    first = min(datetime.fromisoformat(g["game_date"].replace("Z", "+00:00")) for g in slate)
+    pending = any(g.get("status") == "STATUS_SCHEDULED" for g in slate)
+    if now_utc >= first - timedelta(minutes=LEAD_MINUTES) and pending:
+        log.info("First tip-off %s UTC -> predicting slate %s now", first.strftime("%H:%M"), date_str)
+        return "predict"
+    log.info("First tip-off %s UTC; predicting from %s UTC - skipping", first.strftime("%H:%M"),
+             (first - timedelta(minutes=LEAD_MINUTES)).strftime("%H:%M"))
+    return "skip"
+
+
+def mark_done(out_dir: Path, date_str: str, kind: str = "predicted") -> None:
+    m = done_marker(out_dir, date_str, kind)
+    m.parent.mkdir(parents=True, exist_ok=True)
+    m.write_text(datetime.now(timezone.utc).isoformat(), encoding="utf-8")
 
 
 def to_tr_time(iso_utc: str) -> str:
@@ -252,6 +298,11 @@ def run(date_str: str, use_injuries: bool = True, store: bool = True,
         h_pts, a_pts = total / 2 + margin / 2, total / 2 - margin / 2
 
         props = []
+        try:                                   # sportsbook player lines at prediction time
+            book = prop_lines.lines(str(g["event_id"]))
+        except Exception as exc:
+            log.warning("No prop lines for %s (%s)", g["event_id"], exc)
+            book = {}
         for L, team, is_home, Fo, own, oth in ((hl, home, True, al["F"], home, away),
                                                (al, away, False, hl["F"], away, home)):
             P = L["players"]
@@ -288,6 +339,15 @@ def run(date_str: str, use_injuries: bool = True, store: bool = True,
                     for k in PROP_THRESHOLDS[s]:
                         probs[f"{key}_{k}+"] = round(float(dist.prob_at_least(v, k)[0]), 3)
                 row["probabilities"] = probs
+                # reference lines: model probability of clearing the sportsbook line
+                for key, bl in book.get(str(P.at[i, "espn_id"]), {}).items():
+                    s_ = "fg3m" if key == "fg3" else key
+                    dist = model.prop_dist.get(s_)
+                    if dist is None:
+                        continue
+                    row[f"line_{key}"] = bl["line"]
+                    row[f"over_odds_{key}"], row[f"under_odds_{key}"] = bl["over"], bl["under"]
+                    row[f"p_over_{key}"] = round(float(dist.prob_at_least(row[f"proj_{key}"], bl["line"] + 0.5)[0]), 3)
                 props.append(row)
 
         # role players with the highest chance of a 20-point night (calibrated on real games)
@@ -357,7 +417,8 @@ def run(date_str: str, use_injuries: bool = True, store: bool = True,
         try:
             from engine import prediction_store
             prediction_store.save_predictions(output, MODEL_VERSION)
-        except Exception as exc:   # JSON output is already on disk
+            mark_done(out_dir, date_str)          # scheduler: this slate is handled
+        except Exception as exc:   # JSON output is already on disk; next poll retries
             log.error("BigQuery store failed (%s); predictions kept in %s", exc, out_dir)
     return output
 
@@ -373,6 +434,19 @@ if __name__ == "__main__":
     ap.add_argument("--out-dir", default="output")
     ap.add_argument("--no-market", action="store_true", help="pure model, ignore sportsbook lines")
     ap.add_argument("--market-weight", type=float, default=market.MARKET_WEIGHT)
+    ap.add_argument("--auto", action="store_true",
+                    help="scheduler mode: predict today's slate only ~1 h before the first tip-off")
     a = ap.parse_args()
     d = a.date or (us_today() + timedelta(days=a.days_ahead)).strftime("%Y%m%d")
+    if a.auto:
+        out = Path(a.out_dir)
+        action = auto_action(out)
+        if action == "skip":
+            raise SystemExit(0)
+        d = us_today().strftime("%Y%m%d")
+        if action == "results":
+            if not a.no_store:
+                data.player_games(us_today(), push_bq=True)
+                mark_done(out, d, "results")
+            raise SystemExit(0)
     run(d, not a.no_injuries, not a.no_store, Path(a.out_dir), not a.no_market, a.market_weight)

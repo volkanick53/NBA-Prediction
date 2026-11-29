@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Accuracy · NBA Predictions{% endblock %}
+{% block content %}
+{% if not acc.games_final %}
+  <p class="empty">No finished games yet tonight. The most accurate predictions appear here as games end.</p>
+{% else %}
+<section class="card summary">
+  <div><span class="muted">Games final</span><b>{{ acc.games_final }} / {{ acc.games_total }}</b></div>
+  <div><span class="muted">Winners correct</span><b>{{ acc.winners_correct }} / {{ acc.games_final }}</b></div>
+  {% if acc.spread_mae is not none %}<div><span class="muted">Avg. spread error</span><b>{{ "%.1f"|format(acc.spread_mae) }}</b></div>{% endif %}
+  {% if acc.mae.pts is not none %}<div><span class="muted">Avg. points error</span><b>{{ "%.1f"|format(acc.mae.pts) }}</b></div>{% endif %}
+</section>
+<p class="hint">Tonight's 10 most accurate predictions per stat; an error below 0.5 counts as "exact".
+  Check the averages above for the overall picture — every night has some great calls, they are not a measure of success on their own.</p>
+<div class="grid wide">
+{% for k, v in stats.items() if acc.best.get(k) %}
+  <section class="card">
+    <h3>{{ v[2] }}</h3>
+    <div class="scroll">
+    <table class="tbl">
+      <thead><tr><th class="l">Player</th><th>Projected</th><th>Actual</th><th>Error</th></tr></thead>
+      <tbody>
+      {% for r in acc.best[k] %}
+        <tr>
+          <td class="l">{{ r.player }} <span class="pos">{{ r.team }}</span></td>
+          <td>{{ "%.1f"|format(r.proj) }}</td>
+          <td><b>{{ "%.0f"|format(r.actual) }}</b></td>
+          <td>{% if r.exact %}<span class="tag ok">✓ Exact</span>{% else %}{{ "%+.1f"|format(r.error) }}{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+{% endfor %}
+</div>
+{% endif %}
+{% endblock %}
