@@ -2,21 +2,29 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}NBA Predictions{% endblock %}</title>
   <meta name="description" content="Live NBA scores and box scores with model-based game and player predictions.">
+  <meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="apple-touch-icon" href="/static/favicon.svg">
   <link rel="stylesheet" href="/static/style.css?v={{ css_v }}">
+  {% block head %}{% endblock %}
 </head>
 <body>
 <header class="topbar">
   <div class="wrap topbar-inner">
-    <a class="brand" href="/">🏀 NBA Predictions</a>
-    <nav class="menu">
-      <a href="/?date={{ nav.date }}" class="{{ 'on' if page == 'fixtures' }}">Scores</a>
-      <a href="/predictions?date={{ nav.date }}" class="{{ 'on' if page == 'predictions' }}">Predictions</a>
-      <a href="/confidence?date={{ nav.date }}" class="{{ 'on' if page == 'confidence' }}">Confidence</a>
-      <a href="/accuracy?date={{ nav.date }}" class="{{ 'on' if page == 'accuracy' }}">Accuracy</a>
+    <a class="brand" href="/"><img src="/static/favicon.svg" alt="" width="22" height="22"> NBA Predictions</a>
+    {% set dq = '?date=' ~ nav.date %}
+    <nav class="menu" aria-label="Main">
+      <a href="/{{ dq }}" class="{{ 'on' if page == 'games' }}"><span class="ico" aria-hidden="true">🏀</span><span>Games</span></a>
+      <a href="/players" class="{{ 'on' if page == 'players' }}"><span class="ico" aria-hidden="true">👤</span><span>Players</span></a>
+      <a href="/confidence{{ dq }}" class="{{ 'on' if page == 'confidence' }}"><span class="ico" aria-hidden="true">🎯</span><span>Confidence</span></a>
+      <a href="/accuracy{{ dq }}" class="{{ 'on' if page == 'accuracy' }}"><span class="ico" aria-hidden="true">✅</span><span>Accuracy</span></a>
+      <a href="/performance" class="{{ 'on' if page == 'performance' }}"><span class="ico" aria-hidden="true">📈</span><span>Performance</span></a>
     </nav>
+    <a class="about-link {{ 'on' if page == 'about' }}" href="/about" title="How the data is collected and the predictions are calculated">ⓘ How it works</a>
   </div>
 </header>
 <main class="wrap">
@@ -29,11 +37,17 @@
   </div>
   <p class="hint">Dates follow the US (Eastern) schedule; tip-off times are shown in your local time.</p>
   {% endblock %}
+  {% if simulated %}
+  <div class="simnote"><b>Simulated predictions.</b> This date is before our live predictions started (Nov 23), so its
+    predictions were generated afterwards — using only data from before the game, as if made that day. Unlike live
+    predictions, lineups use the players who actually played and Vegas lines are closing lines. Not counted on the
+    Performance page.</div>
+  {% endif %}
   {% block content %}{% endblock %}
 </main>
 <footer class="wrap foot">
-  Predictions come from a model trained on five seasons of NBA box scores and are published about an hour before the first game of the day.
-  For information only, not betting advice.
+  Predictions come from a model trained on five seasons of NBA box scores and are published about an hour before the
+  first game of the day. For information only, not betting advice. · <a class="link" href="/about">How it works</a>
 </footer>
 <script>
   // tip-off times: UTC in the HTML, shown in the visitor's own time zone
@@ -42,5 +56,6 @@
     if (!isNaN(d)) el.textContent = d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
   });
 </script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

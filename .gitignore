@@ -8,6 +8,8 @@ venv/
 !requirements*.json
 # trained models are versioned (no secrets inside)
 !models/*.json
+# Firebase Hosting config (no secrets)
+!firebase.json
 # frontend config
 !frontend/*.json
 

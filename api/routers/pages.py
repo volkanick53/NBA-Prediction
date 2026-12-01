@@ -8,7 +8,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from api.services import live, preds
@@ -51,14 +51,19 @@ def _nav(d: str, request: Request | None = None) -> dict:
 def _render(request: Request, name: str, **ctx) -> HTMLResponse:
     if "nav" in ctx:
         ctx["nav"] = _nav(ctx["nav"]["date"], request)
+        if ctx.get("page") in ("games", "confidence", "accuracy"):
+            ctx.setdefault("simulated", preds.is_simulated(ctx["nav"]["date"]))
     return templates.TemplateResponse(request, name, ctx)
 
 
 @router.get("/", response_class=HTMLResponse)
-def fixtures(request: Request, date: str | None = None):
+def games_page(request: Request, date: str | None = None):
+    """Scores and predictions on one page, with a short summary of the night."""
     d = _date(date)
-    return _render(request, "fixtures.html", page="fixtures", nav={"date": d},
-                   games=live.scoreboard(d), preds=preds.games(d))
+    board = live.scoreboard(d)
+    gp = preds.games(d)
+    return _render(request, "games.html", page="games", nav={"date": d}, games=board, preds=gp,
+                   labels={gid: preds.label(p["home_win_prob"]) for gid, p in gp.items()})
 
 
 @router.get("/game/{game_id}", response_class=HTMLResponse)
@@ -69,19 +74,14 @@ def game_page(request: Request, game_id: str, date: str | None = None, tab: str 
     rows = preds.props(d, game_id)
     actual = live.actual_stats(game_id) if g["state"] != "pre" else {}
     breakouts = json.loads(p["breakout_candidates"]) if p and p.get("breakout_candidates") else []
-    return _render(request, "game.html", page="fixtures", nav={"date": d}, g=g, p=p, rows=rows,
+    return _render(request, "game.html", page="games", nav={"date": d}, g=g, p=p, rows=rows,
                    actual=actual, tab=tab if tab in ("box", "predictions") else "box",
                    breakouts=breakouts, label=preds.label(p["home_win_prob"]) if p else None)
 
 
-@router.get("/predictions", response_class=HTMLResponse)
-def predictions(request: Request, date: str | None = None):
-    d = _date(date)
-    board = {g["id"]: g for g in live.scoreboard(d)}
-    items = [{"b": board[gid], "p": p, "label": preds.label(p["home_win_prob"])}
-             for gid, p in preds.games(d).items() if gid in board]
-    items.sort(key=lambda x: x["b"]["start_iso"])
-    return _render(request, "predictions.html", page="predictions", nav={"date": d}, items=items)
+@router.get("/predictions", include_in_schema=False)
+def old_predictions(date: str | None = None):
+    return RedirectResponse(f"/?date={_date(date)}", status_code=301)
 
 
 @router.get("/confidence", response_class=HTMLResponse)
@@ -101,3 +101,32 @@ def accuracy(request: Request, date: str | None = None):
     d = _date(date)
     return _render(request, "accuracy.html", page="accuracy", nav={"date": d},
                    acc=preds.night_accuracy(d), stats=preds.STATS)
+
+
+@router.get("/performance", response_class=HTMLResponse)
+def performance(request: Request):
+    return _render(request, "performance.html", page="performance", nav={"date": us_today()},
+                   perf=preds.performance(), backtest=preds.backtest_summary(), stats=preds.STATS)
+
+
+@router.get("/about", response_class=HTMLResponse)
+def about(request: Request):
+    return _render(request, "about.html", page="about", nav={"date": us_today()},
+                   backtest=preds.backtest_summary())
+
+
+@router.get("/players", response_class=HTMLResponse)
+def players_page(request: Request):
+    from api.services import players
+    return _render(request, "players.html", page="players", nav={"date": us_today()}, players=players.index())
+
+
+@router.get("/player/{espn_id}", response_class=HTMLResponse)
+def player_page(request: Request, espn_id: str):
+    from api.services import players
+    if not espn_id.isdigit():
+        raise HTTPException(404, "unknown player")
+    data = players.page(espn_id)
+    if not data["profile"].get("name"):
+        raise HTTPException(404, "unknown player")
+    return _render(request, "player.html", page="players", nav={"date": us_today()}, d=data)

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}How it works · NBA Predictions{% endblock %}
+{% block datebar %}
+<h1 class="pagetitle">How it works</h1>
+<p class="lead">Where the numbers on this site come from, how a prediction is calculated, and how we check whether
+  the predictions were any good.</p>
+{% endblock %}
+{% block content %}
+{% set bt = backtest.games.get('2025-26') %}
+{% set bp = backtest.props.get('2025-26') %}
+
+<nav class="toc card">
+  <a href="#data">The data</a><a href="#when">When predictions are made</a><a href="#game">A game prediction, step by step</a>
+  <a href="#players">Player predictions</a><a href="#confidence">Confidence</a><a href="#check">How we check ourselves</a>
+  <a href="#limits">Limits</a>
+</nav>
+
+<section class="card prose" id="data">
+  <h2>1 · The data</h2>
+  <p><b>Five past seasons, game by game.</b> The model learned from the box score of every player in every regular-season
+    game from 2021-22 to 2025-26 — about 140,000 player-games: minutes, points, rebounds, assists, steals, blocks,
+    turnovers, fouls, shooting, and the team's plus-minus while the player was on the court.</p>
+  <p><b>The current season, updated every night.</b> After each game the final box scores are collected, so every
+    player's form and every team's strength reflect the latest results.</p>
+  <p><b>Rosters and injuries.</b> On game day the official rosters and the league injury report are read. Players listed
+    as <i>Out</i> or <i>Doubtful</i> are left out of tonight's lineup.</p>
+  <p><b>Vegas lines — only as a reference.</b> Sportsbook spreads, totals and player lines are recorded so the model can be
+    compared with the professionals. The model's own calculation never uses them; only the final game number gets a
+    small nudge toward Vegas (see step 6).</p>
+</section>
+
+<section class="card prose" id="when">
+  <h2>2 · When predictions are made</h2>
+  <p>About <b>one hour before the night's first tip-off</b>, the whole slate is predicted in one go, using only what was
+    known at that moment. The predictions are saved and <b>never changed after a game starts</b>, so every result on this
+    site — good or bad — is a real, pre-game prediction. (Exception: the first weeks of the season, before the system
+    went live on Nov 23, were filled in afterwards and are clearly marked <i>Simulated</i>.)</p>
+</section>
+
+<section class="card prose" id="game">
+  <h2>3 · A game prediction, step by step</h2>
+  <ol class="steps big">
+    <li><b>Each player's form.</b> For every player we measure how much he produces <i>per minute</i> — points, rebounds,
+      assists, steals, turnovers and so on. Recent games count more than old ones (a game from 20 games ago counts half as
+      much as last night). A player with only a few games is pulled toward what an average newcomer does, so one hot
+      night doesn't make him a star.</li>
+    <li><b>Tonight's minutes.</b> Each available player gets his usual minutes. If a starter is out, his minutes are shared
+      among the others; the team always adds up to 240 minutes (5 players × 48).</li>
+    <li><b>The team's expected box score.</b> Per-minute form × tonight's minutes, added up over the roster, gives the
+      box score the team would produce on an average night with exactly these players. This is how injuries feed into
+      the prediction automatically.</li>
+    <li><b>Team strength, adjusted for opponents.</b> Separately, every team gets an offense, defense and pace rating from
+      this season's results — adjusted for who they played, so beating strong teams counts more than beating weak ones.</li>
+    <li><b>Margin and total.</b> A model trained on five seasons of final scores combines the two teams' expected box
+      scores, their ratings, home court and back-to-backs (playing on consecutive nights costs about 2½ points) into the
+      expected margin and the expected combined score.</li>
+    <li><b>Win probability.</b> Real NBA results scatter around the expected margin by about 13 points either way. From
+      that spread we get the chance of each team winning. Finally the margin and total are blended 75% model / 25% Vegas.</li>
+  </ol>
+  <p class="hint">Why the favorite is usually the pick: the model picks the more likely winner, and favorites win about
+    70% of NBA games. Upsets are expected — on a typical night the model's own probabilities say 2–3 favorites will lose;
+    they just can't say which ones.</p>
+</section>
+
+<section class="card prose" id="players">
+  <h2>4 · Player predictions</h2>
+  <p>A player's projection starts from the same per-minute form and tonight's minutes, then a second model adjusts it for
+    the matchup: the opponent's defense and style, the expected pace of the game, home or away, and rest.</p>
+  <p>Instead of a single number we keep the whole <b>range</b> of likely outcomes, learned from thousands of real games —
+    which is why the site can say "usually 18–31 points" or "28% chance of 20+". The range is lopsided on purpose: a role
+    player can't score far below his average, but he can explode on a given night.</p>
+</section>
+
+<section class="card prose" id="confidence">
+  <h2>5 · What "Confidence" means</h2>
+  <p>For each player's Vegas line (e.g. <i>6.5 rebounds</i>) the model says whether he is more likely to finish above or
+    below it, and how likely. Vegas sets these lines where both outcomes are close to 50/50, so realistic confidence is
+    <b>50–65%</b>, not 90%.</p>
+  <p>The raw model is too sure of itself against real lines, so the number shown is <b>calibrated on past results</b>:
+    it is pulled toward what Vegas thinks by the amount that made past predictions most accurate. On the games checked so
+    far, calls shown at 58% or more were right about 61% of the time.</p>
+</section>
+
+<section class="card prose" id="check">
+  <h2>6 · How we check ourselves</h2>
+  <p>Every saved prediction is compared with the final result. The <a class="link" href="/performance">Performance</a>
+    page tracks the live record; the <a class="link" href="/accuracy">Accuracy</a> page shows each night.</p>
+  {% if bt %}
+  <p>Before going live, the model was tested on a <b>full season it had never seen</b> (2025-26), predicting each game using
+    only information from before that game:</p>
+  <div class="scroll">
+  <table class="tbl">
+    <tbody>
+      <tr><td class="l">Games</td><td>{{ bt.games }}</td></tr>
+      <tr><td class="l">Winner picked correctly</td><td><b>{{ "%.0f"|format(100 * bt.acc) }}%</b> <span class="muted">· always picking the home team: 55%</span></td></tr>
+      <tr><td class="l">Average miss on the final margin</td><td>{{ "%.1f"|format(bt.margin_mae) }} points</td></tr>
+      {% if bp %}<tr><td class="l">Average miss on a player's points</td><td>{{ "%.1f"|format(bp.pts.mae) }}</td></tr>{% endif %}
+      <tr><td class="l">Win probabilities</td><td>honest — favorites given ~85% won ~84% of the time</td></tr>
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+</section>
+
+<section class="card prose" id="limits">
+  <h2>7 · Limits</h2>
+  <ul>
+    <li><b>Late news.</b> A player ruled out after predictions are published is still in the lineup.</li>
+    <li><b>Blowouts.</b> When a game is decided early, starters sit; their stats come in below the projection.</li>
+    <li><b>Newcomers.</b> Players without any NBA games yet are not projected.</li>
+    <li><b>Randomness.</b> Basketball is noisy: even the Vegas spread misses the final margin by about 11 points on average.
+      Judge any model over weeks, not single nights.</li>
+  </ul>
+  <p class="hint">For information only — not betting advice. Data: Basketball-Reference (past seasons) and ESPN (live
+    scores, rosters, injuries, Vegas lines).
+    <a class="link" href="https://github.com/volkanick53/NBA-Prediction" rel="noopener">Source code</a>.</p>
+</section>
+{% endblock %}

@@ -1,0 +1,14 @@
+# Runtime dependencies of the website (Cloud Run service)
+fastapi==0.141.1
+starlette==1.7.0
+uvicorn==0.54.0
+Jinja2==3.1.6
+httpx==0.28.1
+google-cloud-bigquery==3.43.0
+google-auth==2.56.3
+db-dtypes==1.7.1
+pyarrow==25.0.1
+pandas==3.0.5
+numpy==2.5.2
+scipy==1.18.0
+tzdata==2026.3

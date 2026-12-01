@@ -1,0 +1,5 @@
+# Cloud Build: website image from Dockerfile.web (used by deploy/gcp_deploy_web.sh)
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-f", "Dockerfile.web", "-t", "${_IMAGE}", "."]
+images: ["${_IMAGE}"]

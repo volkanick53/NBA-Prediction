@@ -1,0 +1,16 @@
+# Website (Cloud Run service): FastAPI + Jinja2 pages and the JSON API.
+# Reads predictions from BigQuery with the service's own (read-only) service account;
+# no key file is copied into the image.
+FROM python:3.14-slim
+
+ENV PYTHONUNBUFFERED=1 PYTHONIOENCODING=utf-8
+WORKDIR /app
+COPY requirements-web.txt .
+RUN pip install --no-cache-dir -r requirements-web.txt
+
+COPY engine/ engine/
+COPY api/ api/
+COPY models/game_model.json models/
+
+# Cloud Run provides $PORT
+CMD ["sh", "-c", "uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-8080} --proxy-headers --forwarded-allow-ips='*'"]

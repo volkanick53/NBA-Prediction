@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Players · NBA Predictions{% endblock %}
+{% block datebar %}
+<h1 class="pagetitle">Players</h1>
+<p class="hint">Season averages for every player who has played this season. Tap a player for his last games, trends and our prediction for his next game.</p>
+{% endblock %}
+{% block content %}
+<div class="filters">
+  <label>Search
+    <input id="q" type="search" placeholder="Player name…" autocomplete="off"></label>
+  <label>Team
+    <select id="team">
+      <option value="">All teams</option>
+      {% for t in players | map(attribute='team') | unique | sort %}<option>{{ t }}</option>{% endfor %}
+    </select></label>
+  <label>Minimum games
+    <select id="gp"><option value="1">Any</option><option value="5" selected>5+</option><option value="10">10+</option></select></label>
+</div>
+{% if not players %}<p class="empty">Player list unavailable right now.</p>{% endif %}
+<div class="scroll">
+<table class="tbl sortable" id="ptable">
+  <thead><tr>
+    <th class="l" data-k="name">Player</th><th class="l" data-k="team">Team</th>
+    <th data-k="gp" data-num>GP</th><th data-k="min" data-num>MIN</th><th data-k="pts" data-num class="sorted">PTS ▾</th>
+    <th data-k="reb" data-num>REB</th><th data-k="ast" data-num>AST</th><th data-k="fg3" data-num>3PM</th></tr></thead>
+  <tbody>
+  {% for p in players %}
+    <tr data-name="{{ p.name|lower }}" data-team="{{ p.team }}" data-gp="{{ p.gp }}" data-min="{{ p.min }}" data-pts="{{ p.pts }}"
+        data-reb="{{ p.reb }}" data-ast="{{ p.ast }}" data-fg3="{{ p.fg3 }}">
+      <td class="l"><a class="plink" href="/player/{{ p.espn_id }}">{{ p.name }}</a></td>
+      <td class="l muted">{{ p.team }}</td><td>{{ p.gp }}</td><td>{{ "%.1f"|format(p.min) }}</td>
+      <td><b>{{ "%.1f"|format(p.pts) }}</b></td><td>{{ "%.1f"|format(p.reb) }}</td><td>{{ "%.1f"|format(p.ast) }}</td><td>{{ "%.1f"|format(p.fg3) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="hint" id="count"></p>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#ptable tbody tr'));
+  var q = document.getElementById('q'), team = document.getElementById('team'), gp = document.getElementById('gp');
+  var count = document.getElementById('count');
+  function filter() {
+    var s = q.value.trim().toLowerCase(), t = team.value, g = +gp.value, n = 0;
+    rows.forEach(function (r) {
+      var ok = (!s || r.dataset.name.indexOf(s) >= 0) && (!t || r.dataset.team === t) && (+r.dataset.gp >= g);
+      r.style.display = ok ? '' : 'none'; if (ok) n++;
+    });
+    count.textContent = n + ' players';
+  }
+  [q, team, gp].forEach(function (el) { el.addEventListener('input', filter); });
+  var tbody = document.querySelector('#ptable tbody'), dir = -1, key = 'pts';
+  document.querySelectorAll('#ptable th').forEach(function (th) {
+    th.addEventListener('click', function () {
+      var k = th.dataset.k, num = th.hasAttribute('data-num');
+      dir = (k === key) ? -dir : (num ? -1 : 1); key = k;
+      rows.sort(function (a, b) {
+        var x = a.dataset[k], y = b.dataset[k];
+        return (num ? (+x - +y) : x.localeCompare(y)) * dir;
+      });
+      rows.forEach(function (r) { tbody.appendChild(r); });
+      document.querySelectorAll('#ptable th').forEach(function (h) {
+        h.classList.remove('sorted'); h.textContent = h.textContent.replace(/ [▾▴]$/, '');
+      });
+      th.classList.add('sorted'); th.textContent += dir < 0 ? ' ▾' : ' ▴';
+    });
+  });
+  filter();
+})();
+</script>
+{% endblock %}

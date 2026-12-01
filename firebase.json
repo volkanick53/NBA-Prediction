@@ -1,0 +1,12 @@
+{
+  "hosting": {
+    "site": "nba-predictions",
+    "public": "deploy/hosting-public",
+    "rewrites": [
+      {
+        "source": "**",
+        "run": { "serviceId": "nba-site", "region": "europe-west1" }
+      }
+    ]
+  }
+}

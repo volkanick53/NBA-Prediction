@@ -61,13 +61,30 @@ def utc_iso(iso_utc: str) -> str:
         return ""
 
 
+def _lum(hex_color: str) -> float:
+    try:
+        r, g, b = (int(hex_color[i:i + 2], 16) / 255 for i in (0, 2, 4))
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    except (ValueError, TypeError):
+        return 0.0
+
+
+def team_color(t: dict) -> str:
+    """Team's primary colour; its alternate when the primary is too dark/light to read on a card."""
+    for c in (t.get("color"), t.get("alternateColor")):
+        if c and 0.12 < _lum(c) < 0.85:
+            return "#" + c
+    return "#64748b"
+
+
 def _team(c: dict) -> dict:
     t = c.get("team", {})
     rec = (c.get("records") or [{}])[0].get("summary", "")
     logo = t.get("logo") or (t.get("logos") or [{}])[0].get("href", "")   # summary uses 'logos'
     return {"id": t.get("id"), "abbr": t.get("abbreviation", ""), "name": t.get("displayName", ""),
             "short": t.get("shortDisplayName", t.get("name", "")), "logo": logo,
-            "record": rec, "score": c.get("score"), "winner": c.get("winner", False)}
+            "record": rec, "score": c.get("score"), "winner": c.get("winner", False),
+            "color": team_color(t)}
 
 
 def scoreboard(date_str: str) -> list[dict]:

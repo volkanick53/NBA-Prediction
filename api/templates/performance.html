@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Model Performance · NBA Predictions{% endblock %}
+{% block datebar %}
+<h1 class="pagetitle">Model performance</h1>
+<p class="hint">Every prediction is saved before tip-off and checked after the final buzzer.</p>
+{% endblock %}
+{% block content %}
+{% set g = perf.games %}
+{% set c = perf.calls %}
+{% set pl = perf.players %}
+{% set bt = backtest.games.get('2025-26') %}
+{% set bp = backtest.props.get('2025-26') %}
+
+<section class="kpis three">
+  <div class="card kpi">
+    <span class="muted">Winners picked correctly</span>
+    <b>{{ "%.0f"|format(100 * g.acc) if g else '–' }}%</b>
+    <span class="small muted">{{ g.n if g else 0 }} games so far</span>
+  </div>
+  <div class="card kpi">
+    <span class="muted">Average miss on the final margin</span>
+    <b>{{ "%.1f"|format(g.spread_mae) if g else '–' }} <small>pts</small></b>
+    <span class="small muted">{{ g.n if g else 0 }} games so far</span>
+  </div>
+  <div class="card kpi">
+    <span class="muted">Player calls right (55%+ confidence)</span>
+    <b>{{ "%.0f"|format(100 * c.strong_acc) if c and c.strong_acc is not none else '–' }}%</b>
+    <span class="small muted">{{ c.strong_n if c else 0 }} calls so far</span>
+  </div>
+</section>
+
+{% if g %}
+<section class="card chartcard">
+  <h3>Winners picked correctly, night by night</h3>
+  <div class="chart"><canvas id="accChart"></canvas></div>
+</section>
+{% endif %}
+
+<section class="card">
+  <h3>How does that compare?</h3>
+  <div class="scroll">
+  <table class="tbl">
+    <thead><tr><th class="l"></th><th>Live so far</th><th>Full test season<br><span class="sub-h">2025-26</span></th><th>Vegas<br><span class="sub-h">same live games</span></th></tr></thead>
+    <tbody>
+      <tr><td class="l">Winners picked correctly</td>
+        <td><b>{{ "%.0f"|format(100 * g.acc) ~ '%' if g else '–' }}</b></td>
+        <td>{{ "%.0f"|format(100 * bt.acc) ~ '%' if bt else '–' }}</td><td class="muted">–</td></tr>
+      <tr><td class="l">Average miss on the margin</td>
+        <td><b>{{ "%.1f"|format(g.spread_mae) if g else '–' }}</b></td>
+        <td>{{ "%.1f"|format(bt.margin_mae) if bt else '–' }}</td>
+        <td>{% if g and g.vs_n %}{{ "%.1f"|format(g.vegas_vs_mae) }}
+          <div class="small muted">ours {{ "%.1f"|format(g.model_vs_mae) }} on the same {{ g.vs_n }} games</div>{% else %}–{% endif %}</td></tr>
+      <tr><td class="l">Average miss on a player's points</td>
+        <td><b>{{ "%.1f"|format(pl.mae.pts.mae) if pl and pl.mae.pts.mae is not none else '–' }}</b></td>
+        <td>{{ "%.1f"|format(bp.pts.mae) if bp else '–' }}</td><td class="muted">–</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="hint">The test season is a full year the model never saw while it was built — the fairest long-run benchmark.
+    Live numbers are still based on a few weeks and will move a lot. Lower "miss" is better.</p>
+</section>
+
+{% if g %}
+<details class="card glossary">
+  <summary>More detail: are the probabilities honest?</summary>
+  <div class="grid wide detailgrid">
+    <section>
+      <h3>Game win probabilities</h3>
+      <p class="hint">When the favorite is given X%, it should win about X% of the time.</p>
+      <div class="chart short"><canvas id="calChart"></canvas></div>
+    </section>
+    {% if c %}
+    <section>
+      <h3>Player confidence calls</h3>
+      <p class="hint">Calls grouped by the confidence shown on the site, and how often they were right.</p>
+      <div class="chart short"><canvas id="callChart"></canvas></div>
+    </section>
+    {% endif %}
+  </div>
+</details>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% set g = perf.games %}
+{% set c = perf.calls %}
+{% if g %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+(function () {
+  if (!window.Chart) return;
+  var css = getComputedStyle(document.documentElement);
+  var muted = css.getPropertyValue('--muted').trim(), line = css.getPropertyValue('--line').trim();
+  var accent = css.getPropertyValue('--accent').trim(), away = css.getPropertyValue('--away').trim();
+  Chart.defaults.color = muted; Chart.defaults.borderColor = line;
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  var pct = function (v) { return Math.round(v * 100) + '%'; };
+  var pctAxis = {min: 0, max: 1, ticks: {callback: pct}};
+
+  var s = {{ g.series | tojson }};
+  new Chart(document.getElementById('accChart'), {
+    data: {labels: s.map(function (x) { return x.date; }), datasets: [
+      {type: 'line', label: 'Running total', data: s.map(function (x) { return x.cumulative; }),
+       borderColor: accent, backgroundColor: accent, tension: .25, pointRadius: 2},
+      {type: 'bar', label: 'That night', data: s.map(function (x) { return x.night; }),
+       backgroundColor: away + '99', borderRadius: 4}]},
+    options: {maintainAspectRatio: false, scales: {y: pctAxis},
+      plugins: {tooltip: {callbacks: {label: function (c) {
+        return c.dataset.label + ': ' + pct(c.parsed.y) + (c.dataset.type === 'bar' ? ' (' + s[c.dataIndex].n + ' games)' : ''); }}}}}
+  });
+
+  var drawn = false;
+  document.querySelector('details.glossary').addEventListener('toggle', function (e) {
+    if (!e.target.open || drawn) return;
+    drawn = true;
+    function calChart(id, rows) {
+      new Chart(document.getElementById(id), {
+        type: 'bar',
+        data: {labels: rows.map(function (r) { return r.label; }), datasets: [
+          {label: 'Predicted', data: rows.map(function (r) { return r.predicted; }), backgroundColor: away + '99', borderRadius: 4},
+          {label: 'Actual', data: rows.map(function (r) { return r.actual; }), backgroundColor: accent, borderRadius: 4}]},
+        options: {maintainAspectRatio: false, scales: {y: pctAxis},
+          plugins: {tooltip: {callbacks: {label: function (c) {
+            return c.dataset.label + ': ' + pct(c.parsed.y) + ' (' + rows[c.dataIndex].n + ')'; }}}}}
+      });
+    }
+    calChart('calChart', {{ g.calibration | tojson }});
+    {% if c %}calChart('callChart', {{ c.buckets | tojson }});{% endif %}
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

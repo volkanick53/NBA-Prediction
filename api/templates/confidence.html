@@ -62,7 +62,7 @@
   {% for r in rows %}
     <tr>
       <td class="muted">{{ loop.index }}</td>
-      <td class="l">{{ r.player }} <span class="pos">{{ r.team }}</span></td>
+      <td class="l"><a class="plink" href="/player/{{ r.espn_id }}">{{ r.player }}</a> <span class="pos">{{ r.team }}</span></td>
       <td class="l"><b>{{ r.pick }} {{ "%.1f"|format(r.line) }}</b></td>
       <td><b>{{ "%.0f"|format(100 * r.conf) }}%</b></td>
       <td>{{ "%.0f"|format(100 * r.market) }}%</td>

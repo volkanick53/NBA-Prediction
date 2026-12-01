@@ -22,7 +22,7 @@
       <tbody>
       {% for r in acc.best[k] %}
         <tr>
-          <td class="l">{{ r.player }} <span class="pos">{{ r.team }}</span></td>
+          <td class="l">{% if r.espn_id %}<a class="plink" href="/player/{{ r.espn_id }}">{{ r.player }}</a>{% else %}{{ r.player }}{% endif %} <span class="pos">{{ r.team }}</span></td>
           <td>{{ "%.1f"|format(r.proj) }}</td>
           <td><b>{{ "%.0f"|format(r.actual) }}</b></td>
           <td>{% if r.exact %}<span class="tag ok">✓ Exact</span>{% else %}{{ "%+.1f"|format(r.error) }}{% endif %}</td>

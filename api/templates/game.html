@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block title %}{{ g.away.abbr }} @ {{ g.home.abbr }} · NBA Predictions{% endblock %}
-{% block datebar %}<p><a class="link" href="/?date={{ nav.date }}">‹ Back to scores</a></p>{% endblock %}
+{% block datebar %}<p><a class="link" href="/?date={{ nav.date }}">‹ Back to games</a></p>{% endblock %}
 {% block content %}
 <section class="card head">
   {% for side in ['away', 'home'] %}
     {% set t = g[side] %}
-    <div class="side {{ side }} {{ 'won' if g.state == 'post' and t.winner }}">
+    <div class="side {{ side }} {{ 'won' if g.state == 'post' and t.winner }}" style="--c: {{ t.color }}">
       <img src="{{ t.logo }}" alt="" width="56" height="56">
       <div><div class="big">{{ t.name }}</div><div class="rec">{{ t.record }}{% if side == 'home' %} · home{% endif %}</div></div>
       <div class="bigscore">{{ t.score if g.state != 'pre' else '' }}</div>
@@ -32,7 +32,7 @@
           <tr class="sub"><td colspan="{{ t.labels|length + 1 }}">{{ 'Starters' if p.starter else 'Bench' }}</td></tr>
         {% endif %}
         <tr class="{{ 'dnp' if p.dnp }}">
-          <td class="l">{{ p.name }} <span class="pos">{{ p.pos }}</span></td>
+          <td class="l"><a class="plink" href="/player/{{ p.espn_id }}">{{ p.name }}</a> <span class="pos">{{ p.pos }}</span></td>
           {% if p.dnp %}<td colspan="{{ t.labels|length }}" class="l muted">{{ p.reason or 'Did not play' }}</td>
           {% else %}{% for lab in t.labels %}<td>{{ p.stats.get(lab, '') }}</td>{% endfor %}{% endif %}
         </tr>
@@ -53,7 +53,7 @@
         <div class="dash">–</div>
         <div><b>{{ "%.1f"|format(p.pred_home_score) }}</b> <span class="muted">{{ g.home.abbr }}</span></div>
       </div>
-      <div class="bar"><span style="width: {{ (1 - hw) * 100 }}%">{{ g.away.abbr }} {{ "%.0f"|format(100 * (1 - hw)) }}%</span><span style="width: {{ hw * 100 }}%">{{ g.home.abbr }} {{ "%.0f"|format(100 * hw) }}%</span></div>
+      <div class="bar teams"><span style="width: {{ (1 - hw) * 100 }}%; background: {{ g.away.color }}">{{ g.away.abbr }} {{ "%.0f"|format(100 * (1 - hw)) }}%</span><span style="width: {{ hw * 100 }}%; background: {{ g.home.color }}">{{ "%.0f"|format(100 * hw) }}% {{ g.home.abbr }}</span></div>
       <div class="facts">
         <span class="tag">{{ label }}</span>
         <span>Spread: {{ g.home.abbr }} {{ "%+.1f"|format(p.pred_spread) }}</span>
@@ -80,7 +80,7 @@
         {% for r in rows if r.team == team %}
           {% set a = actual.get(r.espn_id) %}
           <tr>
-            <td class="l">{{ r.player_name }}{% if r.injury_status %} <span class="tag warn">{{ r.injury_status }}</span>{% endif %}</td>
+            <td class="l"><a class="plink" href="/player/{{ r.espn_id }}">{{ r.player_name }}</a>{% if r.injury_status %} <span class="tag warn">{{ r.injury_status }}</span>{% endif %}</td>
             <td>{{ "%.0f"|format(r.proj_minutes) }}{% if a %}<div class="act">{{ "%.0f"|format(a.minutes) }}</div>{% endif %}</td>
             <td><b>{{ "%.1f"|format(r.proj_pts) }}</b>{% if a %}<div class="act {{ 'ok' if (a.pts - r.proj_pts)|abs < 0.5 }}">{{ "%.0f"|format(a.pts) }}</div>{% endif %}</td>
             <td class="muted">{% if r.pts_p10 is not none %}{{ "%.0f"|format(r.pts_p10) }}–{{ "%.0f"|format(r.pts_p90) }}{% endif %}</td>
