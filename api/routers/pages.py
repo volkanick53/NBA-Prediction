@@ -86,10 +86,10 @@ def old_predictions(date: str | None = None):
 
 @router.get("/confidence", response_class=HTMLResponse)
 def confidence(request: Request, date: str | None = None, stat: str = "pts",
-               conf: int = 55, game: str | None = Query(None)):
+               conf: int = 50, game: str | None = Query(None)):
     d = _date(date)
     stat = stat if stat in preds.STATS else "pts"
-    conf = conf if conf in CONF_LEVELS else 55
+    conf = conf if conf in CONF_LEVELS else 50
     rows = preds.confidence_table(d, stat, conf / 100, game or None)
     return _render(request, "confidence.html", page="confidence", nav={"date": d}, rows=rows,
                    stat=stat, stats=preds.STATS, conf=conf, levels=CONF_LEVELS,

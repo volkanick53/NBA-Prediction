@@ -3,21 +3,9 @@
 {% block content %}
 
 {% if games %}
-{% set first = games | map(attribute='start_iso') | min %}
-{% set n_live = games | selectattr('state', 'equalto', 'in') | list | length %}
-{% set n_final = games | selectattr('state', 'equalto', 'post') | list | length %}
-<section class="card band">
-  <div class="band-stats">
-    <div><span class="muted">Games</span><b>{{ games | length }}</b></div>
-    <div><span class="muted">First tip-off</span><b><time class="local" datetime="{{ first }}">{{ first[11:16] }} UTC</time></b></div>
-    {% if n_live %}<div><span class="muted">Live now</span><b class="live">{{ n_live }}</b></div>{% endif %}
-    {% if n_final %}<div><span class="muted">Final</span><b>{{ n_final }}</b></div>{% endif %}
-    <div><span class="muted">Predictions</span><b>{{ 'Published' if preds else 'Pending' }}</b></div>
-  </div>
-  {% if not preds %}
-    <p class="hint" style="margin:8px 0 0">Predictions are published about an hour before the first tip-off.</p>
-  {% endif %}
-</section>
+{% if not preds %}
+  <p class="hint">Predictions are published about an hour before the first tip-off.</p>
+{% endif %}
 {% else %}
   <p class="empty">No games on this date.</p>
 {% endif %}
@@ -49,10 +37,6 @@
       </div>
       <div class="mini">
         <span>Model {{ "%.0f"|format(p.pred_away_score) }}–{{ "%.0f"|format(p.pred_home_score) }} · total {{ "%.0f"|format(p.pred_total) }}</span>
-        {% if g.state == 'post' %}
-          {% set act = (g.home.score|float) - (g.away.score|float) %}
-          {% if (hw >= 0.5) == (act > 0) %}<b class="ok">winner ✓</b>{% else %}<b class="bad">winner ✗</b>{% endif %}
-        {% endif %}
       </div>
     {% endif %}
   </a>
