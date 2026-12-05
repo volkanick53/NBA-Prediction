@@ -49,6 +49,10 @@ SELECT_VAL = ["2024-25"]
 FINAL_TRAIN = ["2022-23", "2023-24", "2024-25"]
 TESTS = [["2025-26"], [data.CURRENT_SEASON]]
 REPORT = MODEL_DIR / "evaluation_report.txt"
+# last season's games keep this weight when a new season starts (chosen on the 2024-25
+# validation season: it halves the under-projection of high scorers, overall MAE unchanged)
+SEASON_CARRY = 0.5
+LOGLOSS_TOL = 0.001          # game log-loss differences below this are noise (1230 games)
 XGB_PARAMS = dict(n_estimators=500, learning_rate=0.04, max_depth=5, subsample=0.8,
                   colsample_bytree=0.8, min_child_weight=30, reg_lambda=5.0, n_jobs=-1)
 
@@ -82,6 +86,7 @@ def prop_dataset(states: pd.DataFrame, m: np.ndarray, games: pd.DataFrame, rfeat
     P["opp_def"] = np.where(hm, P["r_away_def"], P["r_home_def"])
     P["rest"] = np.where(hm, P["home_rest"], P["away_rest"])
     P["is_home"] = P["is_home"].astype(float)
+    P["season_ppg"] = P["pre_season_ppg"]
     P["share_pts"] = P["x_pts"] / P["team_F_pts"].clip(lower=1e-6)
     P["share_fga"] = P["x_fga"] / P["team_F_fga"].clip(lower=1e-6)
     P["share_ast"] = P["x_ast"] / P["team_F_ast"].clip(lower=1e-6)
@@ -160,9 +165,9 @@ def main(quick: bool) -> None:
     grid_fp = ([(40, 250)] if quick else list(itertools.product([20, 40, 80], [100, 250, 500])))
     alphas = [1.0, 10.0, 100.0]
     say(f"\n[1] Selection: train {SELECT_TRAIN} -> validate {SELECT_VAL}")
-    best, cache = None, {}
+    cache, per_cfg = {}, {}
     for hl, K in grid_fp:
-        fp = FeatureParams(halflife_games=hl, prior_minutes=K)
+        fp = FeatureParams(halflife_games=hl, prior_minutes=K, season_carry=SEASON_CARRY)
         st = player_states(pg, prior, fp)
         TF, m = team_features_from_states(st)
         D = game_dataset(games, rfeat, TF)
@@ -171,10 +176,25 @@ def main(quick: bool) -> None:
             lm, lt, sig, _ = fit_game(D, SELECT_TRAIN, a)
             r = evaluate(D, SELECT_VAL, lm, lt, sig)
             say(f"   halflife {hl:>3} g | prior {K:>3} min | alpha {a:>5}: {fmt(r)}")
-            if best is None or r["logloss"] < best[0]["logloss"]:
-                best = (r, hl, K, a)
-    _, hl, K, alpha = best
-    say(f"   -> chosen: halflife {hl} games, prior {K} minutes, alpha {alpha}")
+            if (hl, K) not in per_cfg or r["logloss"] < per_cfg[(hl, K)][0]["logloss"]:
+                per_cfg[(hl, K)] = (r, a)
+    # The same player features drive the game model and the player props. Game log-loss barely
+    # separates the settings, so among those within LOGLOSS_TOL of the best, pick the one with
+    # the lowest validation points MAE (props are far more sensitive to the player memory).
+    best_ll = min(r["logloss"] for r, _ in per_cfg.values())
+    near = [cfg for cfg, (r, _) in per_cfg.items() if r["logloss"] <= best_ll + LOGLOSS_TOL]
+    pts_mae = {}
+    for cfg in near:
+        st_c, TF_c, m_c, _ = cache[cfg]
+        Pc = prop_dataset(st_c, m_c, games, rfeat, TF_c)
+        tr_c, va_c = Pc[Pc["season"].isin(SELECT_TRAIN)], Pc[Pc["season"].isin(SELECT_VAL)]
+        mdl = XGBRegressor(**XGB_PARAMS).fit(tr_c[PROP_FEATS], tr_c["pts"])
+        pts_mae[cfg] = float(np.mean(np.abs(np.clip(mdl.predict(va_c[PROP_FEATS]), 0, None) - va_c["pts"])))
+        say(f"   points check  halflife {cfg[0]:>3} g | prior {cfg[1]:>3} min: validation pts MAE {pts_mae[cfg]:.3f}")
+    hl, K = min(pts_mae, key=pts_mae.get)
+    alpha = per_cfg[(hl, K)][1]
+    say(f"   -> chosen: halflife {hl} games, prior {K} minutes, alpha {alpha}"
+        f" (game log-loss within {LOGLOSS_TOL} of the best, lowest points MAE)")
     st, TF, m_all, D = cache[(hl, K)]
     cache.clear()
     lm_s, lt_s, sig_s, _ = fit_game(D, SELECT_TRAIN, alpha)
@@ -282,6 +302,18 @@ def main(quick: bool) -> None:
             cov90 = float(np.mean(y <= dist.quantile(pt, 0.9)))
             prop_metrics[seasons[0]][s].update({"below_p10": cov10, "at_or_below_p90": cov90})
         say(line)
+    # star check: are high scorers projected at their level? bias by season-to-date ppg
+    mdl = XGBRegressor(); mdl.load_model(MODEL_DIR / "props_pts.json")
+    for seasons in TESTS:
+        T = P[P["season"].isin(seasons) & (P["season_ppg"].notna())]
+        T = T[T.groupby(["player_id", "season"]).cumcount() >= 10]
+        if T.empty:
+            continue
+        e = np.clip(mdl.predict(T[PROP_FEATS]), 0, None) - T["pts"].to_numpy()
+        tier = pd.cut(T["season_ppg"], [-1, 10, 18, 24, 28, 99], labels=["<10", "10-18", "18-24", "24-28", "28+"])
+        say(f"\n   Points by scorer level {seasons[0]} (season ppg before the game; mean of prediction - actual)")
+        for t, g in pd.DataFrame({"e": e, "t": tier.to_numpy()}).groupby("t", observed=True):
+            say(f"     {t:<6} n {len(g):>6}  bias {g['e'].mean():+.2f}  MAE {g['e'].abs().mean():.2f}")
     for season, rows in prop_calib.items():
         say(f"\n   Distribution check {season}: P(stat >= k) predicted vs actual (mean over all player-games)")
         for r in rows:
@@ -331,7 +363,7 @@ def main(quick: bool) -> None:
         "version": "v3-player-lineup+ratings",
         "trained_at": datetime.now().isoformat(timespec="seconds"),
         "train_seasons": FINAL_TRAIN,
-        "feature_params": asdict(FeatureParams(halflife_games=hl, prior_minutes=K)),
+        "feature_params": asdict(FeatureParams(halflife_games=hl, prior_minutes=K, season_carry=SEASON_CARRY)),
         "rating_params": asdict(TUNED),
         "alpha": alpha,
         "prior_rates": prior,

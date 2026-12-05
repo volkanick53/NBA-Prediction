@@ -1,191 +1,213 @@
 ====================================================================================================
-NBA prediction model - training & validation report   (2026-11-26 20:59)
+NBA prediction model - training & validation report   (2026-12-05 15:19)
 ====================================================================================================
-Player-games: 137,233 | seasons: 2021-22 (26,029), 2022-23 (25,880), 2023-24 (26,383), 2024-25 (26,287), 2025-26 (26,639), 2026-27 (6,015)
+Player-games: 138,415 | seasons: 2021-22 (26,029), 2022-23 (25,880), 2023-24 (26,383), 2024-25 (26,287), 2025-26 (26,639), 2026-27 (7,197)
 Sources: BigQuery fact_player_boxscores (completed seasons), ESPN box scores (current season).
 The model uses no betting data; section [5] evaluates blending it with the sportsbook line.
 
-Games: 6,420 | team ratings walked day-by-day (4s)
+Games: 6,477 | team ratings walked day-by-day (4s)
 
 [1] Selection: train ['2022-23', '2023-24'] -> validate ['2024-25']
-   halflife  20 g | prior 100 min | alpha   1.0: n= 1230 acc 0.688 | logloss 0.5904 | brier 0.2029 | margin MAE 10.77 RMSE 13.84 | total MAE 14.53 (bias -2.08)
-   halflife  20 g | prior 100 min | alpha  10.0: n= 1230 acc 0.691 | logloss 0.5904 | brier 0.2028 | margin MAE 10.77 RMSE 13.84 | total MAE 14.53 (bias -2.06)
-   halflife  20 g | prior 100 min | alpha 100.0: n= 1230 acc 0.692 | logloss 0.5905 | brier 0.2028 | margin MAE 10.76 RMSE 13.83 | total MAE 14.51 (bias -1.90)
-   halflife  20 g | prior 250 min | alpha   1.0: n= 1230 acc 0.687 | logloss 0.5904 | brier 0.2028 | margin MAE 10.76 RMSE 13.84 | total MAE 14.52 (bias -1.96)
-   halflife  20 g | prior 250 min | alpha  10.0: n= 1230 acc 0.689 | logloss 0.5903 | brier 0.2028 | margin MAE 10.76 RMSE 13.83 | total MAE 14.51 (bias -1.93)
-   halflife  20 g | prior 250 min | alpha 100.0: n= 1230 acc 0.691 | logloss 0.5904 | brier 0.2028 | margin MAE 10.76 RMSE 13.83 | total MAE 14.50 (bias -1.77)
-   halflife  20 g | prior 500 min | alpha   1.0: n= 1230 acc 0.687 | logloss 0.5905 | brier 0.2029 | margin MAE 10.76 RMSE 13.84 | total MAE 14.51 (bias -1.84)
-   halflife  20 g | prior 500 min | alpha  10.0: n= 1230 acc 0.688 | logloss 0.5905 | brier 0.2028 | margin MAE 10.76 RMSE 13.84 | total MAE 14.50 (bias -1.81)
-   halflife  20 g | prior 500 min | alpha 100.0: n= 1230 acc 0.692 | logloss 0.5905 | brier 0.2028 | margin MAE 10.75 RMSE 13.83 | total MAE 14.49 (bias -1.65)
-   halflife  40 g | prior 100 min | alpha   1.0: n= 1230 acc 0.684 | logloss 0.5915 | brier 0.2033 | margin MAE 10.78 RMSE 13.86 | total MAE 14.50 (bias -1.77)
-   halflife  40 g | prior 100 min | alpha  10.0: n= 1230 acc 0.684 | logloss 0.5914 | brier 0.2033 | margin MAE 10.78 RMSE 13.86 | total MAE 14.49 (bias -1.71)
-   halflife  40 g | prior 100 min | alpha 100.0: n= 1230 acc 0.684 | logloss 0.5916 | brier 0.2034 | margin MAE 10.78 RMSE 13.86 | total MAE 14.47 (bias -1.43)
-   halflife  40 g | prior 250 min | alpha   1.0: n= 1230 acc 0.685 | logloss 0.5913 | brier 0.2033 | margin MAE 10.77 RMSE 13.86 | total MAE 14.49 (bias -1.63)
-   halflife  40 g | prior 250 min | alpha  10.0: n= 1230 acc 0.686 | logloss 0.5913 | brier 0.2033 | margin MAE 10.77 RMSE 13.86 | total MAE 14.48 (bias -1.56)
-   halflife  40 g | prior 250 min | alpha 100.0: n= 1230 acc 0.683 | logloss 0.5915 | brier 0.2033 | margin MAE 10.77 RMSE 13.86 | total MAE 14.45 (bias -1.27)
-   halflife  40 g | prior 500 min | alpha   1.0: n= 1230 acc 0.686 | logloss 0.5913 | brier 0.2033 | margin MAE 10.77 RMSE 13.86 | total MAE 14.48 (bias -1.47)
-   halflife  40 g | prior 500 min | alpha  10.0: n= 1230 acc 0.686 | logloss 0.5913 | brier 0.2033 | margin MAE 10.77 RMSE 13.86 | total MAE 14.47 (bias -1.39)
-   halflife  40 g | prior 500 min | alpha 100.0: n= 1230 acc 0.682 | logloss 0.5916 | brier 0.2033 | margin MAE 10.77 RMSE 13.86 | total MAE 14.44 (bias -1.09)
-   halflife  80 g | prior 100 min | alpha   1.0: n= 1230 acc 0.682 | logloss 0.5932 | brier 0.2041 | margin MAE 10.81 RMSE 13.90 | total MAE 14.46 (bias -1.32)
-   halflife  80 g | prior 100 min | alpha  10.0: n= 1230 acc 0.682 | logloss 0.5932 | brier 0.2041 | margin MAE 10.81 RMSE 13.90 | total MAE 14.45 (bias -1.25)
-   halflife  80 g | prior 100 min | alpha 100.0: n= 1230 acc 0.680 | logloss 0.5936 | brier 0.2042 | margin MAE 10.82 RMSE 13.90 | total MAE 14.44 (bias -0.94)
-   halflife  80 g | prior 250 min | alpha   1.0: n= 1230 acc 0.680 | logloss 0.5930 | brier 0.2040 | margin MAE 10.81 RMSE 13.90 | total MAE 14.45 (bias -1.18)
-   halflife  80 g | prior 250 min | alpha  10.0: n= 1230 acc 0.680 | logloss 0.5930 | brier 0.2040 | margin MAE 10.81 RMSE 13.90 | total MAE 14.44 (bias -1.10)
-   halflife  80 g | prior 250 min | alpha 100.0: n= 1230 acc 0.678 | logloss 0.5934 | brier 0.2041 | margin MAE 10.81 RMSE 13.90 | total MAE 14.42 (bias -0.76)
-   halflife  80 g | prior 500 min | alpha   1.0: n= 1230 acc 0.680 | logloss 0.5929 | brier 0.2040 | margin MAE 10.81 RMSE 13.90 | total MAE 14.45 (bias -1.01)
-   halflife  80 g | prior 500 min | alpha  10.0: n= 1230 acc 0.680 | logloss 0.5929 | brier 0.2040 | margin MAE 10.81 RMSE 13.90 | total MAE 14.44 (bias -0.92)
-   halflife  80 g | prior 500 min | alpha 100.0: n= 1230 acc 0.680 | logloss 0.5934 | brier 0.2041 | margin MAE 10.81 RMSE 13.91 | total MAE 14.41 (bias -0.55)
-   -> chosen: halflife 20 games, prior 250 minutes, alpha 10.0
-   total level correction n0=  inf: total MAE 14.514 (bias -1.93)
-   total level correction n0=400.0: total MAE 14.458 (bias -1.49)
-   total level correction n0=200.0: total MAE 14.451 (bias -1.43)
-   total level correction n0=100.0: total MAE 14.448 (bias -1.41)
-   total level correction n0= 50.0: total MAE 14.449 (bias -1.40)
+   halflife  20 g | prior 100 min | alpha   1.0: n= 1230 acc 0.692 | logloss 0.5904 | brier 0.2029 | margin MAE 10.76 RMSE 13.84 | total MAE 14.54 (bias -2.07)
+   halflife  20 g | prior 100 min | alpha  10.0: n= 1230 acc 0.693 | logloss 0.5904 | brier 0.2028 | margin MAE 10.76 RMSE 13.84 | total MAE 14.54 (bias -2.05)
+   halflife  20 g | prior 100 min | alpha 100.0: n= 1230 acc 0.692 | logloss 0.5903 | brier 0.2028 | margin MAE 10.75 RMSE 13.83 | total MAE 14.52 (bias -1.93)
+   halflife  20 g | prior 250 min | alpha   1.0: n= 1230 acc 0.694 | logloss 0.5901 | brier 0.2027 | margin MAE 10.75 RMSE 13.83 | total MAE 14.54 (bias -2.00)
+   halflife  20 g | prior 250 min | alpha  10.0: n= 1230 acc 0.695 | logloss 0.5901 | brier 0.2027 | margin MAE 10.75 RMSE 13.83 | total MAE 14.53 (bias -1.98)
+   halflife  20 g | prior 250 min | alpha 100.0: n= 1230 acc 0.693 | logloss 0.5900 | brier 0.2026 | margin MAE 10.74 RMSE 13.82 | total MAE 14.51 (bias -1.86)
+   halflife  20 g | prior 500 min | alpha   1.0: n= 1230 acc 0.688 | logloss 0.5900 | brier 0.2026 | margin MAE 10.74 RMSE 13.83 | total MAE 14.53 (bias -1.92)
+   halflife  20 g | prior 500 min | alpha  10.0: n= 1230 acc 0.689 | logloss 0.5899 | brier 0.2026 | margin MAE 10.74 RMSE 13.82 | total MAE 14.52 (bias -1.90)
+   halflife  20 g | prior 500 min | alpha 100.0: n= 1230 acc 0.691 | logloss 0.5899 | brier 0.2026 | margin MAE 10.73 RMSE 13.82 | total MAE 14.49 (bias -1.77)
+   halflife  40 g | prior 100 min | alpha   1.0: n= 1230 acc 0.690 | logloss 0.5903 | brier 0.2029 | margin MAE 10.76 RMSE 13.84 | total MAE 14.53 (bias -2.00)
+   halflife  40 g | prior 100 min | alpha  10.0: n= 1230 acc 0.692 | logloss 0.5902 | brier 0.2028 | margin MAE 10.76 RMSE 13.84 | total MAE 14.53 (bias -1.95)
+   halflife  40 g | prior 100 min | alpha 100.0: n= 1230 acc 0.693 | logloss 0.5903 | brier 0.2028 | margin MAE 10.75 RMSE 13.83 | total MAE 14.51 (bias -1.72)
+   halflife  40 g | prior 250 min | alpha   1.0: n= 1230 acc 0.688 | logloss 0.5900 | brier 0.2027 | margin MAE 10.75 RMSE 13.83 | total MAE 14.53 (bias -1.90)
+   halflife  40 g | prior 250 min | alpha  10.0: n= 1230 acc 0.689 | logloss 0.5899 | brier 0.2027 | margin MAE 10.75 RMSE 13.83 | total MAE 14.52 (bias -1.85)
+   halflife  40 g | prior 250 min | alpha 100.0: n= 1230 acc 0.689 | logloss 0.5900 | brier 0.2027 | margin MAE 10.74 RMSE 13.83 | total MAE 14.49 (bias -1.62)
+   halflife  40 g | prior 500 min | alpha   1.0: n= 1230 acc 0.686 | logloss 0.5899 | brier 0.2027 | margin MAE 10.74 RMSE 13.83 | total MAE 14.52 (bias -1.80)
+   halflife  40 g | prior 500 min | alpha  10.0: n= 1230 acc 0.687 | logloss 0.5898 | brier 0.2026 | margin MAE 10.74 RMSE 13.83 | total MAE 14.51 (bias -1.75)
+   halflife  40 g | prior 500 min | alpha 100.0: n= 1230 acc 0.689 | logloss 0.5899 | brier 0.2026 | margin MAE 10.73 RMSE 13.82 | total MAE 14.47 (bias -1.52)
+   halflife  80 g | prior 100 min | alpha   1.0: n= 1230 acc 0.685 | logloss 0.5910 | brier 0.2032 | margin MAE 10.77 RMSE 13.85 | total MAE 14.52 (bias -1.85)
+   halflife  80 g | prior 100 min | alpha  10.0: n= 1230 acc 0.685 | logloss 0.5909 | brier 0.2032 | margin MAE 10.77 RMSE 13.85 | total MAE 14.51 (bias -1.78)
+   halflife  80 g | prior 100 min | alpha 100.0: n= 1230 acc 0.685 | logloss 0.5910 | brier 0.2031 | margin MAE 10.76 RMSE 13.85 | total MAE 14.48 (bias -1.46)
+   halflife  80 g | prior 250 min | alpha   1.0: n= 1230 acc 0.685 | logloss 0.5906 | brier 0.2030 | margin MAE 10.76 RMSE 13.85 | total MAE 14.51 (bias -1.75)
+   halflife  80 g | prior 250 min | alpha  10.0: n= 1230 acc 0.685 | logloss 0.5906 | brier 0.2030 | margin MAE 10.76 RMSE 13.85 | total MAE 14.50 (bias -1.67)
+   halflife  80 g | prior 250 min | alpha 100.0: n= 1230 acc 0.688 | logloss 0.5907 | brier 0.2030 | margin MAE 10.76 RMSE 13.84 | total MAE 14.46 (bias -1.34)
+   halflife  80 g | prior 500 min | alpha   1.0: n= 1230 acc 0.689 | logloss 0.5905 | brier 0.2030 | margin MAE 10.75 RMSE 13.85 | total MAE 14.50 (bias -1.63)
+   halflife  80 g | prior 500 min | alpha  10.0: n= 1230 acc 0.689 | logloss 0.5905 | brier 0.2030 | margin MAE 10.75 RMSE 13.85 | total MAE 14.49 (bias -1.55)
+   halflife  80 g | prior 500 min | alpha 100.0: n= 1230 acc 0.689 | logloss 0.5906 | brier 0.2029 | margin MAE 10.75 RMSE 13.84 | total MAE 14.45 (bias -1.20)
+   points check  halflife  20 g | prior 100 min: validation pts MAE 4.477
+   points check  halflife  20 g | prior 250 min: validation pts MAE 4.479
+   points check  halflife  20 g | prior 500 min: validation pts MAE 4.485
+   points check  halflife  40 g | prior 100 min: validation pts MAE 4.486
+   points check  halflife  40 g | prior 250 min: validation pts MAE 4.486
+   points check  halflife  40 g | prior 500 min: validation pts MAE 4.484
+   points check  halflife  80 g | prior 250 min: validation pts MAE 4.486
+   points check  halflife  80 g | prior 500 min: validation pts MAE 4.489
+   -> chosen: halflife 20 games, prior 100 minutes, alpha 100.0 (game log-loss within 0.001 of the best, lowest points MAE)
+   total level correction n0=  inf: total MAE 14.525 (bias -1.93)
+   total level correction n0=400.0: total MAE 14.468 (bias -1.49)
+   total level correction n0=200.0: total MAE 14.461 (bias -1.43)
+   total level correction n0=100.0: total MAE 14.458 (bias -1.41)
+   total level correction n0= 50.0: total MAE 14.459 (bias -1.41)
    -> chosen n0 = 100.0
 
-[2] Game model fitted on ['2022-23', '2023-24', '2024-25']: margin sigma 13.41, total sigma 18.15
+[2] Game model fitted on ['2022-23', '2023-24', '2024-25']: margin sigma 13.41, total sigma 18.16
     Margin coefficients (points per unit):
-      d_pts            +0.2008
-      d_fga            -0.1401
-      d_fta            +0.1018
-      d_fg3m           -0.0232
-      d_orb            -0.1231
-      d_drb            +0.3354
-      d_ast            +0.1620
-      d_stl            +1.1344
-      d_blk            -0.0980
-      d_tov            -0.0034
-      d_pf             -0.1432
-      d_plus_minus     +0.5660
-      r_margin         +0.4413
-      b2b_diff         +2.4472
+      d_pts            +0.1259
+      d_fga            -0.0706
+      d_fta            +0.1395
+      d_fg3m           +0.0221
+      d_orb            -0.1365
+      d_drb            +0.3472
+      d_ast            +0.1748
+      d_stl            +0.9067
+      d_blk            -0.0370
+      d_tov            -0.1357
+      d_pf             -0.1362
+      d_plus_minus     +0.4901
+      r_margin         +0.4008
+      b2b_diff         +2.3949
       home edge (intercept at average features) +2.09
 
 [3] TEST - never used for any choice
    2025-26:
-     full model    n= 1230 acc 0.697 | logloss 0.5881 | brier 0.2015 | margin MAE 11.14 RMSE 14.28 | total MAE 14.89 (bias -0.01)
-     ratings only  n= 1230 acc 0.692 | logloss 0.5971 | brier 0.2049 | margin MAE 11.34 RMSE 14.54 | total MAE 15.00 (bias +0.00)
-     players only  n= 1230 acc 0.693 | logloss 0.5914 | brier 0.2029 | margin MAE 11.19 RMSE 14.30 | total MAE 15.72 (bias +0.21)
+     full model    n= 1230 acc 0.702 | logloss 0.5871 | brier 0.2011 | margin MAE 11.13 RMSE 14.26 | total MAE 14.90 (bias +0.02)
+     ratings only  n= 1230 acc 0.692 | logloss 0.5974 | brier 0.2050 | margin MAE 11.35 RMSE 14.54 | total MAE 15.00 (bias -0.01)
+     players only  n= 1230 acc 0.700 | logloss 0.5893 | brier 0.2021 | margin MAE 11.16 RMSE 14.27 | total MAE 15.72 (bias +0.30)
      home always   acc 0.554  (baseline)
      calibration (full model):
                      n  predicted  actual
        bin                               
-       (0.0, 0.2]   44      0.147   0.159
-       (0.2, 0.3]   97      0.251   0.175
-       (0.3, 0.4]  142      0.353   0.338
-       (0.4, 0.5]  198      0.453   0.409
-       (0.5, 0.6]  216      0.549   0.579
-       (0.6, 0.7]  199      0.648   0.688
-       (0.7, 0.8]  186      0.743   0.763
-       (0.8, 1.0]  148      0.859   0.845
+       (0.0, 0.2]   41      0.143   0.122
+       (0.2, 0.3]   96      0.251   0.177
+       (0.3, 0.4]  140      0.351   0.343
+       (0.4, 0.5]  210      0.454   0.395
+       (0.5, 0.6]  210      0.552   0.605
+       (0.6, 0.7]  209      0.649   0.675
+       (0.7, 0.8]  178      0.745   0.764
+       (0.8, 1.0]  146      0.858   0.856
    2026-27:
-     full model    n=  270 acc 0.685 | logloss 0.5815 | brier 0.1988 | margin MAE 11.00 RMSE 14.25 | total MAE 14.94 (bias +1.85)
-     ratings only  n=  270 acc 0.656 | logloss 0.6087 | brier 0.2101 | margin MAE 11.17 RMSE 14.49 | total MAE 14.92 (bias +0.90)
-     players only  n=  270 acc 0.681 | logloss 0.5834 | brier 0.2000 | margin MAE 11.06 RMSE 14.24 | total MAE 15.68 (bias +3.58)
-     home always   acc 0.519  (baseline)
+     full model    n=  327 acc 0.661 | logloss 0.5973 | brier 0.2055 | margin MAE 10.75 RMSE 13.92 | total MAE 14.74 (bias +2.12)
+     ratings only  n=  327 acc 0.639 | logloss 0.6255 | brier 0.2177 | margin MAE 11.07 RMSE 14.21 | total MAE 14.76 (bias +1.44)
+     players only  n=  327 acc 0.664 | logloss 0.5963 | brier 0.2051 | margin MAE 10.73 RMSE 13.87 | total MAE 15.52 (bias +3.70)
+     home always   acc 0.517  (baseline)
      calibration (full model):
                     n  predicted  actual
        bin                              
-       (0.0, 0.2]  11      0.161   0.091
-       (0.2, 0.3]  22      0.243   0.136
-       (0.3, 0.4]  31      0.355   0.258
-       (0.4, 0.5]  43      0.453   0.442
-       (0.5, 0.6]  49      0.556   0.469
-       (0.6, 0.7]  45      0.651   0.667
-       (0.7, 0.8]  43      0.752   0.767
-       (0.8, 1.0]  26      0.852   0.885
+       (0.0, 0.2]  13      0.161   0.154
+       (0.2, 0.3]  29      0.259   0.172
+       (0.3, 0.4]  29      0.352   0.276
+       (0.4, 0.5]  54      0.446   0.444
+       (0.5, 0.6]  62      0.554   0.452
+       (0.6, 0.7]  54      0.646   0.667
+       (0.7, 0.8]  55      0.745   0.709
+       (0.8, 1.0]  31      0.848   0.871
 
 [4] Player props (players who played; minutes are projected, not actual)
    minutes MAE (projection vs actual): validation 4.91
-   pts   validation MAE: xgb 4.492 vs rate*minutes 4.516 -> xgboost        | test 2025-26 MAE 4.461 (baseline 4.526, r 0.74) | test 2026-27 MAE 4.521 (baseline 4.593, r 0.73)
-   trb   validation MAE: xgb 1.883 vs rate*minutes 1.933 -> xgboost        | test 2025-26 MAE 1.853 (baseline 1.918, r 0.68) | test 2026-27 MAE 1.848 (baseline 1.918, r 0.68)
-   ast   validation MAE: xgb 1.325 vs rate*minutes 1.321 -> rate_x_minutes | test 2025-26 MAE 1.338 (baseline 1.338, r 0.70) | test 2026-27 MAE 1.329 (baseline 1.329, r 0.70)
-   fg3m  validation MAE: xgb 0.885 vs rate*minutes 0.898 -> xgboost        | test 2025-26 MAE 0.890 (baseline 0.899, r 0.57) | test 2026-27 MAE 0.901 (baseline 0.903, r 0.55)
-   stl   validation MAE: xgb 0.708 vs rate*minutes 0.699 -> rate_x_minutes | test 2025-26 MAE 0.706 (baseline 0.706, r 0.34) | test 2026-27 MAE 0.681 (baseline 0.681, r 0.36)
-   blk   validation MAE: xgb 0.519 vs rate*minutes 0.526 -> xgboost        | test 2025-26 MAE 0.518 (baseline 0.523, r 0.46) | test 2026-27 MAE 0.515 (baseline 0.516, r 0.45)
+   pts   validation MAE: xgb 4.477 vs rate*minutes 4.493 -> xgboost        | test 2025-26 MAE 4.438 (baseline 4.496, r 0.74) | test 2026-27 MAE 4.416 (baseline 4.548, r 0.74)
+   trb   validation MAE: xgb 1.876 vs rate*minutes 1.908 -> xgboost        | test 2025-26 MAE 1.846 (baseline 1.891, r 0.68) | test 2026-27 MAE 1.820 (baseline 1.892, r 0.69)
+   ast   validation MAE: xgb 1.318 vs rate*minutes 1.313 -> rate_x_minutes | test 2025-26 MAE 1.325 (baseline 1.325, r 0.71) | test 2026-27 MAE 1.322 (baseline 1.322, r 0.70)
+   fg3m  validation MAE: xgb 0.881 vs rate*minutes 0.887 -> xgboost        | test 2025-26 MAE 0.886 (baseline 0.888, r 0.57) | test 2026-27 MAE 0.884 (baseline 0.894, r 0.56)
+   stl   validation MAE: xgb 0.707 vs rate*minutes 0.701 -> rate_x_minutes | test 2025-26 MAE 0.708 (baseline 0.708, r 0.35) | test 2026-27 MAE 0.693 (baseline 0.693, r 0.36)
+   blk   validation MAE: xgb 0.515 vs rate*minutes 0.518 -> xgboost        | test 2025-26 MAE 0.517 (baseline 0.513, r 0.46) | test 2026-27 MAE 0.515 (baseline 0.511, r 0.45)
+
+   Points by scorer level 2025-26 (season ppg before the game; mean of prediction - actual)
+     10-18  n   6438  bias +0.16  MAE 5.08
+     18-24  n   1986  bias +0.03  MAE 5.86
+     24-28  n    624  bias -0.34  MAE 6.38
+     28+    n    473  bias -0.80  MAE 6.84
+     <10    n  11173  bias -0.02  MAE 3.75
+
+   Points by scorer level 2026-27 (season ppg before the game; mean of prediction - actual)
+     10-18  n    883  bias -0.17  MAE 4.83
+     18-24  n    242  bias +0.08  MAE 5.88
+     24-28  n    123  bias -0.71  MAE 5.79
+     28+    n     38  bias -2.83  MAE 5.94
+     <10    n   1300  bias +0.23  MAE 4.11
 
    Distribution check 2025-26: P(stat >= k) predicted vs actual (mean over all player-games)
-     pts   >= 10  predicted 0.483  actual 0.481  (brier 0.1537, logloss 0.4691)
-     pts   >= 15  predicted 0.291  actual 0.288  (brier 0.1255, logloss 0.3924)
-     pts   >= 20  predicted 0.160  actual 0.157  (brier 0.0846, logloss 0.2744)
-     pts   >= 25  predicted 0.080  actual 0.078  (brier 0.0501, logloss 0.1703)
-     pts   >= 30  predicted 0.036  actual 0.035  (brier 0.0267, logloss 0.0961)
-     pts   >= 40  predicted 0.006  actual 0.005  (brier 0.0047, logloss 0.0217)
-     trb   >= 5   predicted 0.369  actual 0.368  (brier 0.1602, logloss 0.4854)
-     trb   >= 8   predicted 0.146  actual 0.142  (brier 0.0862, logloss 0.2837)
-     trb   >= 10  predicted 0.076  actual 0.071  (brier 0.0493, logloss 0.1726)
-     trb   >= 15  predicted 0.013  actual 0.010  (brier 0.0089, logloss 0.0381)
-     ast   >= 5   predicted 0.176  actual 0.176  (brier 0.0945, logloss 0.3067)
-     ast   >= 8   predicted 0.051  actual 0.052  (brier 0.0369, logloss 0.1296)
-     ast   >= 10  predicted 0.021  actual 0.022  (brier 0.0177, logloss 0.0681)
-     fg3m  >= 2   predicted 0.338  actual 0.330  (brier 0.1662, logloss 0.4933)
-     fg3m  >= 3   predicted 0.181  actual 0.175  (brier 0.1172, logloss 0.3669)
-     fg3m  >= 4   predicted 0.089  actual 0.087  (brier 0.0680, logloss 0.2323)
-     fg3m  >= 5   predicted 0.042  actual 0.039  (brier 0.0343, logloss 0.1328)
-     stl   >= 2   predicted 0.184  actual 0.196  (brier 0.1459, logloss 0.4567)
-     stl   >= 3   predicted 0.060  actual 0.063  (brier 0.0566, logloss 0.2165)
-     blk   >= 2   predicted 0.097  actual 0.094  (brier 0.0741, logloss 0.2588)
-     blk   >= 3   predicted 0.031  actual 0.029  (brier 0.0253, logloss 0.1013)
-     pts   share below 10th pct 0.088 | at/below 90th pct 0.902
-     trb   share below 10th pct 0.083 | at/below 90th pct 0.906
-     ast   share below 10th pct 0.053 | at/below 90th pct 0.897
-     fg3m  share below 10th pct 0.040 | at/below 90th pct 0.915
-     stl   share below 10th pct 0.011 | at/below 90th pct 0.910
-     blk   share below 10th pct 0.009 | at/below 90th pct 0.914
+     pts   >= 10  predicted 0.483  actual 0.481  (brier 0.1526, logloss 0.4659)
+     pts   >= 15  predicted 0.292  actual 0.288  (brier 0.1252, logloss 0.3913)
+     pts   >= 20  predicted 0.161  actual 0.157  (brier 0.0846, logloss 0.2744)
+     pts   >= 25  predicted 0.081  actual 0.078  (brier 0.0500, logloss 0.1699)
+     pts   >= 30  predicted 0.037  actual 0.035  (brier 0.0267, logloss 0.0963)
+     pts   >= 40  predicted 0.007  actual 0.005  (brier 0.0047, logloss 0.0217)
+     trb   >= 5   predicted 0.369  actual 0.368  (brier 0.1597, logloss 0.4838)
+     trb   >= 8   predicted 0.145  actual 0.142  (brier 0.0859, logloss 0.2832)
+     trb   >= 10  predicted 0.077  actual 0.071  (brier 0.0490, logloss 0.1722)
+     trb   >= 15  predicted 0.013  actual 0.010  (brier 0.0089, logloss 0.0378)
+     ast   >= 5   predicted 0.177  actual 0.176  (brier 0.0938, logloss 0.3041)
+     ast   >= 8   predicted 0.052  actual 0.052  (brier 0.0368, logloss 0.1286)
+     ast   >= 10  predicted 0.022  actual 0.022  (brier 0.0176, logloss 0.0674)
+     fg3m  >= 2   predicted 0.338  actual 0.330  (brier 0.1656, logloss 0.4915)
+     fg3m  >= 3   predicted 0.180  actual 0.175  (brier 0.1168, logloss 0.3657)
+     fg3m  >= 4   predicted 0.089  actual 0.087  (brier 0.0678, logloss 0.2319)
+     fg3m  >= 5   predicted 0.042  actual 0.039  (brier 0.0343, logloss 0.1330)
+     stl   >= 2   predicted 0.186  actual 0.196  (brier 0.1457, logloss 0.4563)
+     stl   >= 3   predicted 0.061  actual 0.063  (brier 0.0565, logloss 0.2161)
+     blk   >= 2   predicted 0.097  actual 0.094  (brier 0.0740, logloss 0.2583)
+     blk   >= 3   predicted 0.031  actual 0.029  (brier 0.0252, logloss 0.1015)
+     pts   share below 10th pct 0.085 | at/below 90th pct 0.904
+     trb   share below 10th pct 0.082 | at/below 90th pct 0.904
+     ast   share below 10th pct 0.058 | at/below 90th pct 0.900
+     fg3m  share below 10th pct 0.036 | at/below 90th pct 0.915
+     stl   share below 10th pct 0.010 | at/below 90th pct 0.906
+     blk   share below 10th pct 0.008 | at/below 90th pct 0.916
 
    Distribution check 2026-27: P(stat >= k) predicted vs actual (mean over all player-games)
-     pts   >= 10  predicted 0.477  actual 0.449  (brier 0.1556, logloss 0.4738)
-     pts   >= 15  predicted 0.283  actual 0.266  (brier 0.1165, logloss 0.3706)
-     pts   >= 20  predicted 0.153  actual 0.149  (brier 0.0811, logloss 0.2659)
-     pts   >= 25  predicted 0.076  actual 0.069  (brier 0.0455, logloss 0.1564)
-     pts   >= 30  predicted 0.034  actual 0.030  (brier 0.0233, logloss 0.0856)
-     pts   >= 40  predicted 0.006  actual 0.006  (brier 0.0056, logloss 0.0248)
-     trb   >= 5   predicted 0.353  actual 0.352  (brier 0.1591, logloss 0.4851)
-     trb   >= 8   predicted 0.137  actual 0.134  (brier 0.0800, logloss 0.2669)
-     trb   >= 10  predicted 0.072  actual 0.070  (brier 0.0472, logloss 0.1674)
-     trb   >= 15  predicted 0.012  actual 0.009  (brier 0.0078, logloss 0.0322)
-     ast   >= 5   predicted 0.178  actual 0.167  (brier 0.0875, logloss 0.2880)
-     ast   >= 8   predicted 0.054  actual 0.050  (brier 0.0362, logloss 0.1265)
-     ast   >= 10  predicted 0.023  actual 0.020  (brier 0.0176, logloss 0.0682)
-     fg3m  >= 2   predicted 0.338  actual 0.326  (brier 0.1677, logloss 0.4960)
-     fg3m  >= 3   predicted 0.181  actual 0.172  (brier 0.1182, logloss 0.3690)
-     fg3m  >= 4   predicted 0.088  actual 0.086  (brier 0.0688, logloss 0.2364)
-     fg3m  >= 5   predicted 0.041  actual 0.036  (brier 0.0316, logloss 0.1236)
-     stl   >= 2   predicted 0.179  actual 0.178  (brier 0.1341, logloss 0.4281)
-     stl   >= 3   predicted 0.058  actual 0.059  (brier 0.0527, logloss 0.2029)
-     blk   >= 2   predicted 0.098  actual 0.093  (brier 0.0731, logloss 0.2567)
-     blk   >= 3   predicted 0.032  actual 0.028  (brier 0.0252, logloss 0.1018)
-     pts   share below 10th pct 0.109 | at/below 90th pct 0.912
-     trb   share below 10th pct 0.086 | at/below 90th pct 0.905
-     ast   share below 10th pct 0.066 | at/below 90th pct 0.903
-     fg3m  share below 10th pct 0.044 | at/below 90th pct 0.912
-     stl   share below 10th pct 0.007 | at/below 90th pct 0.914
-     blk   share below 10th pct 0.009 | at/below 90th pct 0.912
+     pts   >= 10  predicted 0.471  actual 0.453  (brier 0.1515, logloss 0.4641)
+     pts   >= 15  predicted 0.279  actual 0.269  (brier 0.1171, logloss 0.3715)
+     pts   >= 20  predicted 0.151  actual 0.149  (brier 0.0807, logloss 0.2637)
+     pts   >= 25  predicted 0.074  actual 0.070  (brier 0.0457, logloss 0.1567)
+     pts   >= 30  predicted 0.033  actual 0.030  (brier 0.0229, logloss 0.0850)
+     pts   >= 40  predicted 0.006  actual 0.006  (brier 0.0051, logloss 0.0225)
+     trb   >= 5   predicted 0.352  actual 0.354  (brier 0.1591, logloss 0.4844)
+     trb   >= 8   predicted 0.134  actual 0.135  (brier 0.0803, logloss 0.2685)
+     trb   >= 10  predicted 0.070  actual 0.072  (brier 0.0475, logloss 0.1686)
+     trb   >= 15  predicted 0.012  actual 0.009  (brier 0.0078, logloss 0.0317)
+     ast   >= 5   predicted 0.178  actual 0.168  (brier 0.0872, logloss 0.2856)
+     ast   >= 8   predicted 0.053  actual 0.052  (brier 0.0374, logloss 0.1308)
+     ast   >= 10  predicted 0.022  actual 0.020  (brier 0.0171, logloss 0.0670)
+     fg3m  >= 2   predicted 0.333  actual 0.329  (brier 0.1662, logloss 0.4923)
+     fg3m  >= 3   predicted 0.175  actual 0.171  (brier 0.1167, logloss 0.3650)
+     fg3m  >= 4   predicted 0.085  actual 0.084  (brier 0.0677, logloss 0.2334)
+     fg3m  >= 5   predicted 0.040  actual 0.036  (brier 0.0319, logloss 0.1248)
+     stl   >= 2   predicted 0.182  actual 0.181  (brier 0.1362, logloss 0.4334)
+     stl   >= 3   predicted 0.059  actual 0.061  (brier 0.0544, logloss 0.2084)
+     blk   >= 2   predicted 0.098  actual 0.094  (brier 0.0733, logloss 0.2585)
+     blk   >= 3   predicted 0.031  actual 0.027  (brier 0.0238, logloss 0.0976)
+     pts   share below 10th pct 0.092 | at/below 90th pct 0.909
+     trb   share below 10th pct 0.080 | at/below 90th pct 0.898
+     ast   share below 10th pct 0.072 | at/below 90th pct 0.906
+     fg3m  share below 10th pct 0.034 | at/below 90th pct 0.915
+     stl   share below 10th pct 0.008 | at/below 90th pct 0.908
+     blk   share below 10th pct 0.008 | at/below 90th pct 0.918
 
    Role-player breakouts 2025-26 (projection < 12 pts): P(20+) calibration
                       n  predicted  actual
      b                                    
-     (0.0, 0.01]   5710      0.007   0.003
-     (0.01, 0.03]  5151      0.017   0.016
-     (0.03, 0.06]  3490      0.047   0.046
-     (0.06, 0.1]   1964      0.081   0.089
-     (0.1, 0.2]     719      0.110   0.107
+     (0.0, 0.01]   6441      0.008   0.004
+     (0.01, 0.03]  4434      0.018   0.016
+     (0.03, 0.06]  2813      0.044   0.044
+     (0.06, 0.1]   2592      0.074   0.078
+     (0.1, 0.2]     682      0.105   0.110
 
    Role-player breakouts 2026-27 (projection < 12 pts): P(20+) calibration
                       n  predicted  actual
      b                                    
-     (0.0, 0.01]   1286      0.007   0.001
-     (0.01, 0.03]  1204      0.017   0.024
-     (0.03, 0.06]   830      0.048   0.045
-     (0.06, 0.1]    445      0.081   0.063
-     (0.1, 0.2]     191      0.110   0.099
+     (0.0, 0.01]   1782      0.007   0.002
+     (0.01, 0.03]  1208      0.018   0.026
+     (0.03, 0.06]   863      0.044   0.030
+     (0.06, 0.1]    680      0.075   0.072
+     (0.1, 0.2]     197      0.105   0.086
 
-[5] Blending with the sportsbook closing line, 2026-27 (270 games)
-   w=0.0  n=  270 acc 0.685 | logloss 0.5815 | brier 0.1988 | margin MAE 11.00 RMSE 14.25 | total MAE 14.94 (bias +1.85)  model only
-   w=0.15 n=  270 acc 0.685 | logloss 0.5798 | brier 0.1982 | margin MAE 10.95 RMSE 14.18 | total MAE 14.83 (bias +1.71)  
-   w=0.25 n=  270 acc 0.685 | logloss 0.5789 | brier 0.1978 | margin MAE 10.93 RMSE 14.14 | total MAE 14.76 (bias +1.62)  <- live setting
-   w=0.35 n=  270 acc 0.685 | logloss 0.5782 | brier 0.1975 | margin MAE 10.90 RMSE 14.11 | total MAE 14.70 (bias +1.53)  
-   w=0.5  n=  270 acc 0.689 | logloss 0.5774 | brier 0.1972 | margin MAE 10.87 RMSE 14.06 | total MAE 14.61 (bias +1.40)  
-   w=1.0  n=  270 acc 0.693 | logloss 0.5777 | brier 0.1975 | margin MAE 10.83 RMSE 13.96 | total MAE 14.40 (bias +0.94)  market only
+[5] Blending with the sportsbook closing line, 2026-27 (327 games)
+   w=0.0  n=  327 acc 0.661 | logloss 0.5973 | brier 0.2055 | margin MAE 10.75 RMSE 13.92 | total MAE 14.74 (bias +2.12)  model only
+   w=0.15 n=  327 acc 0.654 | logloss 0.5957 | brier 0.2049 | margin MAE 10.71 RMSE 13.85 | total MAE 14.65 (bias +2.01)  
+   w=0.25 n=  327 acc 0.667 | logloss 0.5949 | brier 0.2046 | margin MAE 10.69 RMSE 13.81 | total MAE 14.59 (bias +1.93)  <- live setting
+   w=0.35 n=  327 acc 0.667 | logloss 0.5943 | brier 0.2044 | margin MAE 10.67 RMSE 13.78 | total MAE 14.53 (bias +1.85)  
+   w=0.5  n=  327 acc 0.667 | logloss 0.5938 | brier 0.2043 | margin MAE 10.65 RMSE 13.73 | total MAE 14.44 (bias +1.74)  
+   w=1.0  n=  327 acc 0.670 | logloss 0.5950 | brier 0.2052 | margin MAE 10.65 RMSE 13.66 | total MAE 14.25 (bias +1.36)  market only
 
-Saved models\game_model.json and props_<stat>.json (75s total)
+Saved models\game_model.json and props_<stat>.json (85s total)

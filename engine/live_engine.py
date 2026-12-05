@@ -48,7 +48,7 @@ from engine.team_ratings import RatingParams, fit_ratings, rating_features, seas
 
 log = logging.getLogger("live_engine")
 
-MODEL_VERSION = "v3"
+MODEL_VERSION = "v3.1"
 OUT_STATUSES = {"Out", "Doubtful", "Injured Reserve", "Suspended", "Out For Season"}
 RECENT_TEAM_GAMES = 10      # "in the rotation" = appeared in one of the team's last N games
 REGULAR_MIN = 15.0          # ... or a regular (e.g. returning from an absence)
@@ -188,6 +188,7 @@ def build_lineup(team: str, espn_team_id: int, latest: pd.DataFrame, pg: pd.Data
                      "position": a.get("position", ""),
                      "injury_status": inj["status"] if inj else None, "p_play": p_play,
                      "pre_min": float(st["proj_min"]), "pre_games": float(st["games"]),
+                     "pre_season_ppg": float(st["season_ppg"]),
                      **{f"pre_{s}": float(st[f"rate_{s}"]) for s in PROP_RATE_STATS}})
     P = pd.DataFrame(rows)
     if P.empty:
@@ -235,7 +236,7 @@ def run(date_str: str, use_injuries: bool = True, store: bool = True,
     # 1-2. data + player states (everything strictly before `day`)
     pg, _, id_map = data.player_games(day, push_bq=store)
     states = player_states(pg, prior, fp)
-    latest = latest_states(states)
+    latest = latest_states(states, data.CURRENT_SEASON)
     name_idx = data.build_name_index(pg[~pg["player_id"].str.startswith("espn_")])
 
     # 4. ratings: walk all seasons (prior chain + current-season features for the level correction)

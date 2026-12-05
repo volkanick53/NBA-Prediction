@@ -5,11 +5,14 @@ Leakage-free player and team features. Every "pre_" value of a player-game is
 computed from that player's EARLIER games only.
 
 Player state (per player, decayed over his own games, across seasons):
+    At each new season the accumulated history is multiplied by season_carry (< 1), so a
+    player whose level changed over the summer (a rising star) is recognised sooner.
     rate_s      shrunk per-minute rate of box stat s:
                     (sum_g d^age * stat_g + K * prior_s) / (sum_g d^age * min_g + K)
                 d = 0.5 ** (1 / halflife_games); prior = rates of low-minute players
                 (what an unknown player looks like), K = pseudo-minutes of prior.
     proj_min    expected minutes when he plays: EWMA of minutes, half-life MIN_HALFLIFE games.
+    season_ppg  points per game so far this season (NaN before his first game of the season).
 
 Team features for one game (from the players expected to play):
     minutes  m_i = proj_min_i scaled so the team sums to 240
@@ -39,6 +42,7 @@ ROTATION_PROTECT = 20.0     # players projected above this keep their minutes wh
 class FeatureParams:
     halflife_games: float = 40.0
     prior_minutes: float = 250.0
+    season_carry: float = 1.0      # weight kept by last season's games when a new season starts
 
 
 def low_minute_prior(pg: pd.DataFrame) -> dict[str, float]:
@@ -54,6 +58,19 @@ def _decayed_cumsum(x: np.ndarray, d: float) -> np.ndarray:
     return lfilter([1.0], [1.0, -d], x)
 
 
+def _decayed_cumsum_seasons(x: np.ndarray, d: float, seg: np.ndarray, carry: float) -> np.ndarray:
+    """As _decayed_cumsum, but the running sum is also multiplied by `carry` at each
+    season start. seg: start index of every season segment (first is 0)."""
+    if carry == 1.0 or len(seg) == 1:
+        return _decayed_cumsum(x, d)
+    out = np.empty(len(x))
+    acc = 0.0
+    for lo, hi in zip(seg, np.r_[seg[1:], len(x)]):
+        out[lo:hi] = lfilter([1.0], [1.0, -d], x[lo:hi], zi=[d * carry * acc])[0]
+        acc = out[hi - 1]
+    return out
+
+
 def player_states(pg: pd.DataFrame, prior: dict[str, float], fp: FeatureParams) -> pd.DataFrame:
     """
     Adds pre-game columns  pre_<s>  (shrunk per-minute rates), pre_min (projected minutes),
@@ -67,6 +84,8 @@ def player_states(pg: pd.DataFrame, prior: dict[str, float], fp: FeatureParams) 
     out = {f"pre_{s}": np.empty(n) for s in STATS}
     out.update({f"post_{s}": np.empty(n) for s in STATS})
     pre_min, post_min, pre_games = np.empty(n), np.empty(n), np.empty(n)
+    pre_ppg, post_ppg = np.empty(n), np.empty(n)
+    season = df["season"].to_numpy()
 
     mins = df["minutes"].to_numpy(float)
     X = {s: df[s].to_numpy(float) for s in STATS}
@@ -74,10 +93,12 @@ def player_states(pg: pd.DataFrame, prior: dict[str, float], fp: FeatureParams) 
     ends = np.r_[starts[1:], n]
     for lo, hi in zip(starts, ends):
         m = mins[lo:hi]
-        M = _decayed_cumsum(m, d)                      # after each game
+        ss = season[lo:hi]
+        seg = np.flatnonzero(np.r_[True, ss[1:] != ss[:-1]])
+        M = _decayed_cumsum_seasons(m, d, seg, fp.season_carry)      # after each game
         M_pre = np.r_[0.0, M[:-1]]
         for s in STATS:
-            S = _decayed_cumsum(X[s][lo:hi], d)
+            S = _decayed_cumsum_seasons(X[s][lo:hi], d, seg, fp.season_carry)
             S_pre = np.r_[0.0, S[:-1]]
             out[f"pre_{s}"][lo:hi] = (S_pre + K * prior[s]) / (M_pre + K)
             out[f"post_{s}"][lo:hi] = (S + K * prior[s]) / (M + K)
@@ -88,14 +109,25 @@ def player_states(pg: pd.DataFrame, prior: dict[str, float], fp: FeatureParams) 
         post_min[lo:hi] = post
         pre_min[lo:hi] = np.r_[DEFAULT_MIN, post[:-1]]
         pre_games[lo:hi] = np.arange(hi - lo)
+        # points per game so far this season
+        pts = X["pts"][lo:hi]
+        for a0, a1 in zip(seg, np.r_[seg[1:], hi - lo]):
+            k = np.arange(1, a1 - a0 + 1)
+            c = np.cumsum(pts[a0:a1]) / k
+            post_ppg[lo + a0:lo + a1] = c
+            pre_ppg[lo + a0:lo + a1] = np.r_[np.nan, c[:-1]]
     for k, v in out.items():
         df[k] = v
     df["pre_min"], df["post_min"], df["pre_games"] = pre_min, post_min, pre_games
+    df["pre_season_ppg"], df["post_season_ppg"] = pre_ppg, post_ppg
     return df
 
 
-def latest_states(states: pd.DataFrame) -> pd.DataFrame:
-    """State of every player after his most recent game (for predicting a new game)."""
+def latest_states(states: pd.DataFrame, current_season: str | None = None) -> pd.DataFrame:
+    """State of every player after his most recent game (for predicting a new game).
+    Note: season_carry is applied inside player_states, so for a player whose last game was
+    in an earlier season the rates here are not yet carried over (only his first game of a
+    new season is affected; after it the carry is in his state)."""
     last = states.sort_values(["game_date", "game_id"]).groupby("player_id").tail(1)
     out = pd.DataFrame({"player_id": last["player_id"].to_numpy(),
                         "player_name": last["player_name"].to_numpy(),
@@ -103,6 +135,10 @@ def latest_states(states: pd.DataFrame) -> pd.DataFrame:
                         "last_date": last["game_date"].to_numpy(),
                         "proj_min": last["post_min"].to_numpy(),
                         "games": last["pre_games"].to_numpy() + 1})
+    ppg = last["post_season_ppg"].to_numpy(float)
+    if current_season is not None:
+        ppg = np.where(last["season"].to_numpy() == current_season, ppg, np.nan)
+    out["season_ppg"] = ppg
     for s in STATS:
         out[f"rate_{s}"] = last[f"post_{s}"].to_numpy()
     return out.set_index("player_id")

@@ -40,7 +40,7 @@ PROP_FEATS = (["m", "pre_min", "pre_games"] + [f"x_{s}" for s in PROP_RATE_STATS
                "team_F_pts", "team_F_fga", "team_F_ast", "team_F_orb", "team_F_drb",
                "opp_F_pts", "opp_F_stl", "opp_F_blk", "opp_F_drb", "opp_F_orb", "opp_F_pf",
                "opp_F_plus_minus", "r_pace", "own_off", "own_def", "opp_off", "opp_def",
-               "is_home", "rest"])
+               "is_home", "rest", "season_ppg"])
 
 
 # ---------------------------------------------------------------
@@ -270,4 +270,5 @@ def prop_rows(players: pd.DataFrame, team_f: dict, opp_f: dict, rf_own: dict, rf
     X["opp_off"], X["opp_def"] = rf_opp["off"], rf_opp["def"]
     X["is_home"] = float(is_home)
     X["rest"] = float(rest)
+    X["season_ppg"] = players["pre_season_ppg"] if "pre_season_ppg" in players else np.nan
     return X
