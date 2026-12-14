@@ -98,11 +98,18 @@ def auto_action(out_dir: Path, now_utc: datetime | None = None) -> str:
                      games are still to start) and today's slate is not predicted yet;
                      catches up if the polling window opens late (e.g. noon ET games)
       * 'results'  - no games today: refresh season results once
+      * 'results_prev' - yesterday's final results are not stored yet: store them first (the
+                     polling window closes before the last games end, so without this they would
+                     only arrive with the next night's prediction run)
       * 'skip'     - otherwise
     """
     from zoneinfo import ZoneInfo
     now_utc = now_utc or datetime.now(timezone.utc)
     date_str = now_utc.astimezone(ZoneInfo("America/New_York")).strftime("%Y%m%d")
+    prev = (datetime.strptime(date_str, "%Y%m%d") - timedelta(days=1)).strftime("%Y%m%d")
+    if not done_marker(out_dir, prev, "results").exists():
+        log.info("Results of %s not stored yet - refreshing them first", prev)
+        return "results_prev"
     if done_marker(out_dir, date_str).exists():
         log.info("Slate %s already predicted - skipping", date_str)
         return "skip"
@@ -424,6 +431,15 @@ def run(date_str: str, use_injuries: bool = True, store: bool = True,
     return output
 
 
+def refresh_simulation() -> None:
+    """Replay the paper-betting simulation (virtual money) with the latest predictions and results."""
+    try:
+        from engine import sim
+        sim.run(store_bq=True)
+    except Exception as exc:                       # never let the simulation break predictions
+        log.error("Simulation refresh failed (%s)", exc)
+
+
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -445,9 +461,15 @@ if __name__ == "__main__":
         if action == "skip":
             raise SystemExit(0)
         d = us_today().strftime("%Y%m%d")
-        if action == "results":
+        if action in ("results", "results_prev"):
             if not a.no_store:
-                data.player_games(us_today(), push_bq=True)
-                mark_done(out, d, "results")
+                data.player_games(us_today(), push_bq=True)      # stores every final game before today
+                prev = (us_today() - timedelta(days=1)).strftime("%Y%m%d")
+                mark_done(out, prev, "results")
+                if action == "results":
+                    mark_done(out, d, "results")
+                refresh_simulation()
             raise SystemExit(0)
     run(d, not a.no_injuries, not a.no_store, Path(a.out_dir), not a.no_market, a.market_weight)
+    if a.auto and not a.no_store:
+        refresh_simulation()

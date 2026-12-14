@@ -109,6 +109,19 @@ def performance(request: Request):
                    perf=preds.performance(), backtest=preds.backtest_summary(), stats=preds.STATS)
 
 
+@router.get("/lab", response_class=HTMLResponse)
+def lab(request: Request, key: str = ""):
+    """Private paper-betting simulation (virtual money). Hidden unless the key matches SIM_PAGE_KEY."""
+    import hmac
+    import os
+    secret = os.environ.get("SIM_PAGE_KEY", "")
+    if not secret or not hmac.compare_digest(key, secret):
+        raise HTTPException(404, "Not Found")
+    from api.services import simlab
+    return _render(request, "lab.html", page="lab", nav={"date": us_today()}, sim=simlab.results(),
+                   labels={"careful": "Careful", "bold": "Bold", "random": "Random (control)"})
+
+
 @router.get("/about", response_class=HTMLResponse)
 def about(request: Request):
     return _render(request, "about.html", page="about", nav={"date": us_today()},

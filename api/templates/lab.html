@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Betting lab · NBA Predictions{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block datebar %}
+<h1 class="pagetitle">Betting lab</h1>
+<p class="lead">Three agents started with <b>$1,000 of virtual money</b> on Oct 20 and bet on the model's predictions at
+  the Vegas prices stored before tip-off. Two of them learn which betting styles pay off; the third bets at random as a
+  control. No real money, no sportsbook — a private experiment.</p>
+{% endblock %}
+{% block content %}
+{% set A = sim.agents %}
+
+<section class="labcards">
+{% for name in ['careful', 'bold', 'random'] if A.get(name) %}
+  {% set a = A[name] %}
+  <div class="card labcard">
+    <div class="muted small">{{ labels[name] }}</div>
+    <div class="labvalue {{ 'ok' if a.value >= 1000 else 'bad' }}">${{ "{:,.0f}".format(a.value) }}</div>
+    <div class="small muted">{{ "%+.0f"|format(a.value - 1000) }} since start
+      {% if a.roi is not none %}· return on stakes {{ "%+.1f"|format(100 * a.roi) }}%{% endif %}</div>
+    <div class="small muted">lowest ${{ "{:,.0f}".format(a.low) }}{% if a.open %} · ${{ "%.0f"|format(a.open) }} on open slips{% endif %}</div>
+    <div class="small" style="margin-top:6px">Last night ({{ a.days[-1].date }}): <b>{{ a.styles_now or 'sat out' }}</b></div>
+  </div>
+{% endfor %}
+</section>
+
+<section class="card chartcard">
+  <h3>Bankroll over time</h3>
+  <div class="chart"><canvas id="bankChart"></canvas></div>
+  <p class="hint">Shaded: before Nov 23, when predictions were simulated afterwards and priced at closing lines.</p>
+</section>
+
+<section class="card prose">
+  <h3>How the agents decide</h3>
+  <p>Each night an agent picks from 13 betting styles — singles, 2–4 leg parlays, 2/3 and 3/4 systems on the calls
+    where the model disagrees most with Vegas, and same-game bet builders. After every settled night it records how
+    each style did. Before the next night it draws a plausible return for every style from what it has seen
+    (<i>Thompson sampling</i>) and plays the best draws: styles that lose fade away, styles tried only a few times
+    still get an occasional chance.</p>
+  <ul>
+    <li><b>Careful</b> risks 3% of its bankroll a night on at most 2 styles, and sits out styles it expects to lose on.</li>
+    <li><b>Bold</b> risks 8% a night on 3 styles, every night.</li>
+    <li><b>Random</b> picks styles, games and sides by coin flip, risking 5% a night — it shows what luck alone does.</li>
+  </ul>
+  <p class="hint">Prices: player lines and moneylines use the stored prices; spreads and totals are priced at -110.
+    Same-game builders are cut by 8% per extra leg, as sportsbooks shorten correlated parlays. A player who did not
+    play voids his leg.</p>
+</section>
+
+<div class="grid wide">
+{% for name in ['careful', 'bold'] if A.get(name) %}
+  {% set a = A[name] %}
+  <section class="card">
+    <h3>{{ labels[name] }} · what it has learned</h3>
+    <div class="scroll">
+    <table class="tbl">
+      <thead><tr><th class="l">Style</th><th title="Nights it played this style">Nights</th>
+        <th title="Average return per night on this style">Avg return</th>
+        <th title="What the agent now expects from this style (cautious estimate)">Expects</th></tr></thead>
+      <tbody>
+      {% for r in a.arms %}
+        <tr>
+          <td class="l">{{ r.style }}</td><td>{{ r.nights }}</td>
+          <td>{% if r.avg_roi is not none %}<span class="{{ 'ok' if r.avg_roi > 0 else 'bad' }}">{{ "%+.0f"|format(100 * r.avg_roi) }}%</span>{% else %}–{% endif %}</td>
+          <td>{% if r.belief is not none %}<b class="{{ 'ok' if r.belief > 0 else 'bad' }}">{{ "%+.0f"|format(100 * r.belief) }}%</b>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+{% endfor %}
+</div>
+
+{% for name in ['careful', 'bold', 'random'] if A.get(name) %}
+  {% set a = A[name] %}
+  <section class="card">
+    <h3>{{ labels[name] }} · recent slips</h3>
+    {% for s in a.slips %}
+      <details class="slip">
+        <summary>
+          <span class="muted">{{ s.date }}</span> · {{ s.style }}{% if s.system %} ({{ s.system }}){% endif %}
+          · stake ${{ "%.2f"|format(s.stake) }} @ {{ "%.2f"|format(s.price) }}
+          · {% if s.status == 'pending' %}<span class="tag">open</span>
+            {% elif s.profit > 0 %}<b class="ok">{{ s.status }} {{ "%+.2f"|format(s.profit) }}</b>
+            {% elif s.profit == 0 %}<span class="muted">{{ s.status }}</span>
+            {% else %}<b class="bad">{{ s.status }} {{ "%+.2f"|format(s.profit) }}</b>{% endif %}
+        </summary>
+        <table class="tbl">
+          {% for l in s.legs %}
+          <tr><td class="l">{{ l.desc }}</td><td class="muted l">{{ l.matchup }}</td><td>{{ "%.2f"|format(l.price) }}</td>
+            <td>{{ "%.0f"|format(100 * l.p) }}%</td>
+            <td>{% if l.result == 'win' %}<span class="ok">✓</span>{% elif l.result == 'loss' %}<span class="bad">✗</span>{% elif l.result %}<span class="muted">{{ l.result }}</span>{% else %}<span class="muted">–</span>{% endif %}
+              {% if l.actual is not none %}<span class="muted small">{{ "%g"|format(l.actual) }}</span>{% endif %}</td></tr>
+          {% endfor %}
+        </table>
+      </details>
+    {% else %}
+      <p class="muted small">No slips in the last week.</p>
+    {% endfor %}
+  </section>
+{% endfor %}
+
+<style>
+  .labcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .labvalue { font-size: 30px; font-weight: 700; margin: 2px 0; }
+  details.slip { border-bottom: 1px solid var(--line); padding: 6px 0; }
+  details.slip summary { cursor: pointer; font-size: 14px; }
+  details.slip .tbl { margin-top: 6px; }
+  section.card { margin-bottom: 12px; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+(function () {
+  if (!window.Chart) return;
+  var A = {{ sim.agents | tojson }}, dates = {{ sim.dates | tojson }};
+  var css = getComputedStyle(document.documentElement);
+  var muted = css.getPropertyValue('--muted').trim(), line = css.getPropertyValue('--line').trim();
+  Chart.defaults.color = muted; Chart.defaults.borderColor = line;
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  var colors = {careful: css.getPropertyValue('--ok').trim(), bold: css.getPropertyValue('--accent').trim(),
+                random: muted};
+  var names = {careful: 'Careful', bold: 'Bold', random: 'Random (control)'};
+  var sets = Object.keys(A).map(function (k) {
+    var by = {}; A[k].days.forEach(function (d) { by[d.date] = d.bankroll + d.open_stakes; });
+    return {label: names[k] || k, data: dates.map(function (d) { return by[d] == null ? null : by[d]; }),
+            borderColor: colors[k], backgroundColor: colors[k], pointRadius: 0, borderWidth: 2, tension: 0.2,
+            borderDash: k === 'random' ? [5, 4] : []};
+  });
+  sets.push({label: 'Start ($1,000)', data: dates.map(function () { return 1000; }), borderColor: line,
+             pointRadius: 0, borderWidth: 1});
+  var liveIdx = dates.indexOf(dates.filter(function (d) { return d >= '2026-11-23'; })[0]);
+  var shade = {id: 'shade', beforeDraw: function (c) {
+    if (liveIdx <= 0) return;
+    var x = c.scales.x, a = c.chartArea, ctx = c.ctx;
+    ctx.save(); ctx.fillStyle = 'rgba(128, 128, 128, 0.16)';
+    ctx.fillRect(a.left, a.top, x.getPixelForValue(liveIdx) - a.left, a.bottom - a.top); ctx.restore();
+  }};
+  new Chart(document.getElementById('bankChart'), {type: 'line', data: {labels: dates, datasets: sets},
+    plugins: [shade], options: {maintainAspectRatio: false, interaction: {mode: 'index', intersect: false},
+      scales: {y: {ticks: {callback: function (v) { return '$' + v; }}}, x: {ticks: {maxRotation: 0, autoSkip: true}}},
+      plugins: {tooltip: {callbacks: {label: function (c) {
+        return c.dataset.label + ': $' + (c.parsed.y == null ? '–' : c.parsed.y.toFixed(0)); }}}}}});
+})();
+</script>
+{% endblock %}
