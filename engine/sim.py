@@ -112,6 +112,14 @@ def _result(hit: bool | None, push: bool = False, void: bool = False) -> str | N
     return None if hit is None else ("win" if hit else "loss")
 
 
+def _alt(r: dict) -> dict:
+    """The opposite side of a leg: its price/probability swapped, the result flipped."""
+    flip = {"win": "loss", "loss": "win"}
+    return {**r, "desc": r["opp_desc"], "opp_desc": r["desc"], "price": r["opp_price"], "opp_price": r["price"],
+            "p": 1 - r["p"], "model_p": 1 - r["model_p"], "mkt_p": 1 - r["mkt_p"],
+            "result": flip.get(r["result"], r["result"]), "alt": True}
+
+
 def build_legs(props: pd.DataFrame, games: pd.DataFrame) -> pd.DataFrame:
     rows = []
     matchup = {g.game_id: f"{g.away_team} @ {g.home_team}" for g in games.itertuples()}
@@ -190,7 +198,9 @@ def build_legs(props: pd.DataFrame, games: pd.DataFrame) -> pd.DataFrame:
                          "model_p": model if over else 1 - model, "mkt_p": 0.5, "result": res, "actual": total,
                          "opp_desc": f"{mu} {'under' if over else 'over'} {g.market_total:g}",
                          "opp_price": SPREAD_TOTAL_PRICE})
+    rows += [_alt(r) for r in rows]                  # the other side of every line (used by Bold)
     L = pd.DataFrame(rows)
+    L["alt"] = L["alt"].fillna(False).astype(bool)
     L = L[L["price"].notna() & (L["price"] > 1.01)].reset_index(drop=True)
     L["result"] = L["result"].where(L["result"].isin(SETTLED), None)
     L["edge"] = L["p"] * L["price"] - 1                      # expected return per unit, by our numbers
@@ -270,7 +280,25 @@ def _builder(L: pd.DataFrame, rng, n_games: int, lo: int, hi: int, arm: str) -> 
     return slips
 
 
+def _value_legs(F: pd.DataFrame, lo: float, hi: float, min_p: float, min_edge: float) -> pd.DataFrame:
+    """Sensible high-odds legs: a real price, a believable probability and a positive edge by our numbers."""
+    return F[(F["price"] >= lo) & (F["price"] <= hi) & (F["p"] >= min_p) & (F["edge"] >= min_edge)]
+
+
 def make_slips(arm: str, L: pd.DataFrame, rng) -> list[Slip]:
+    full, L = L, L[~L["alt"]]                          # Bold's arms see both sides of every line
+    if arm == "longshot_single":                     # underdog-priced legs where we still see value
+        return [Slip(arm, "single", [x]) for x in
+                _top(_value_legs(full, 2.3, 6.0, 0.25, 0.04), 3, key="edge")]
+    if arm in ("value_parlay_2", "value_parlay_3"):  # 2-3 value legs from different games -> big price, still +EV
+        n = int(arm[-1])
+        legs = _top(_value_legs(full, 1.8, 3.5, 0.30, 0.04), n, one_per_game=True, key="edge")
+        return [Slip(arm, "parlay", legs)] if len(legs) == n else []
+    if arm == "system_2of4_value":                   # 2-of-4 cover on value legs: high price, survives one miss
+        legs = _top(_value_legs(full, 2.0, 4.5, 0.28, 0.03), 4, one_per_game=True, key="edge")
+        if len(legs) < 4:
+            return []
+        return [Slip(arm, "system", legs, combos=list(itertools.combinations(range(4), 2)))]
     props = L[L["market"].isin(list(STATS))]
     games = L[~L["market"].isin(list(STATS))]
     if arm == "single_props_58":
@@ -306,7 +334,10 @@ def make_slips(arm: str, L: pd.DataFrame, rng) -> list[Slip]:
 ARMS = ["single_props_58", "single_props_55", "single_rebounds", "single_value", "single_games",
         "parlay_2", "parlay_3", "parlay_4", "parlay_favorites", "system_2of3", "system_3of4",
         "builder_small", "builder_big"]
+BOLD_ARMS = ["longshot_single", "value_parlay_2", "value_parlay_3", "system_2of4_value"]
 ARM_LABELS = {
+    "longshot_single": "Longshots · value underdogs", "value_parlay_2": "Value parlay · 2 legs",
+    "value_parlay_3": "Value parlay · 3 legs", "system_2of4_value": "System 2/4 · value legs",
     "single_props_58": "Singles · player lines 58%+", "single_props_55": "Singles · player lines 55%+",
     "single_rebounds": "Singles · rebounds", "single_value": "Singles · best value",
     "single_games": "Singles · game lines", "parlay_2": "Parlay · 2 legs", "parlay_3": "Parlay · 3 legs",
@@ -329,11 +360,12 @@ class AgentSpec:
     prior_mean: float = -0.05    # sceptical: assume a style loses ~5% until shown otherwise
     prior_n: float = 3.0         # prior worth this many nights
     learns: bool = True
+    arms: list = field(default_factory=lambda: list(ARMS))   # styles this agent may play
 
 
 AGENTS = [
     AgentSpec("careful", "Careful", nightly_risk=0.03, max_arms=2, min_draw=0.0),
-    AgentSpec("bold", "Bold", nightly_risk=0.08, max_arms=3, min_draw=None),
+    AgentSpec("bold", "Bold", nightly_risk=0.04, max_arms=2, min_draw=None, arms=list(BOLD_ARMS)),
     AgentSpec("random", "Random (control)", nightly_risk=0.05, max_arms=2, min_draw=None, learns=False),
 ]
 
@@ -376,7 +408,7 @@ def _slip_record(spec: AgentSpec, day: str, n: int, s: Slip) -> dict:
 def run_agent(spec: AgentSpec, L: pd.DataFrame):
     """Replay the season night by night. Returns (daily rows, slip rows, per-arm ROI history)."""
     bank = START_BANKROLL
-    history: dict[str, list[float]] = {a: [] for a in ARMS}       # ROI of each night an arm was played
+    history: dict[str, list[float]] = {a: [] for a in ARMS + BOLD_ARMS}       # ROI of each night an arm was played
     open_slips: list[tuple[str, Slip]] = []
     placed: list[tuple[str, int, Slip]] = []
     daily = []
@@ -388,17 +420,18 @@ def run_agent(spec: AgentSpec, L: pd.DataFrame):
         # 2) tonight's styles: Thompson sampling (or random for the control agent)
         Ld = L[L["date"] == d]
         if spec.learns:
-            draws = {a: float(rng.normal(*posterior(history[a], spec))) for a in ARMS}
+            draws = {a: float(rng.normal(*posterior(history[a], spec))) for a in spec.arms}
         else:
-            draws = {a: float(rng.random()) for a in ARMS}
-        ranked = sorted(ARMS, key=lambda a: -draws[a])
+            draws = {a: float(rng.random()) for a in spec.arms}
+        ranked = sorted(spec.arms, key=lambda a: -draws[a])
         chosen = [a for a in ranked if spec.min_draw is None or draws[a] > spec.min_draw][:spec.max_arms]
         # 3) slips
         night = []
         for a in chosen:
             for s in make_slips(a, Ld, rng):
                 if not spec.learns:                     # control: same shape, random legs and sides
-                    pool = Ld if s.kind != "builder" else Ld[Ld["game_id"] == s.legs[0]["game_id"]]
+                    Lm = Ld[~Ld["alt"]]
+                    pool = Lm if s.kind != "builder" else Lm[Lm["game_id"] == s.legs[0]["game_id"]]
                     if len(pool) >= len(s.legs):
                         legs = pool.sample(len(s.legs), random_state=int(rng.integers(1 << 30))).to_dict("records")
                         s.legs = [_flip(lg) if rng.random() < 0.5 else lg for lg in legs]   # coin-flip side
@@ -456,7 +489,7 @@ def simulate() -> dict[str, pd.DataFrame]:
         daily, slips, hist = run_agent(spec, L)
         out_daily += daily
         out_slips += slips
-        for a in ARMS:
+        for a in spec.arms:
             obs = hist[a]
             m, _ = posterior(obs, spec)
             out_arms.append({"agent": spec.name, "arm": a, "style": ARM_LABELS[a], "nights": len(obs),

@@ -246,3 +246,4 @@ a.plink:hover { color: var(--accent); border-color: var(--accent); }
   border-radius: 999px; white-space: nowrap; }
 .about-link:hover, .about-link.on { color: var(--accent); border-color: var(--accent); }
 @media (max-width: 700px) { .topbar-inner { flex-wrap: nowrap; } .about-link { font-size: 12px; padding: 5px 9px; } }
+.chart.tiny { height: 170px; margin-top: 12px; }
