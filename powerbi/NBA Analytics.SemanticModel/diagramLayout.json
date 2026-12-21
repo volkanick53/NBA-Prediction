@@ -1,0 +1,165 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 908.81079992527236,
+            "y": 498.99001884572431
+          },
+          "nodeIndex": "data_quality_checks",
+          "nodeLineageTag": "9de92cec-9f37-592c-8b89-29b94f3f2ed3",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 435.55765280531955,
+            "y": 303.50565297846379
+          },
+          "nodeIndex": "dim_date",
+          "nodeLineageTag": "fe558282-916c-5838-9c3d-15701a26e5e2",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 1063.9800376914486
+          },
+          "nodeIndex": "dim_player",
+          "nodeLineageTag": "d11ec3bd-5d7a-5acc-9a84-9ea926792c1c",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 224.32391010978949,
+            "y": 581.35515810144273
+          },
+          "nodeIndex": "dim_season",
+          "nodeLineageTag": "510a35e5-2ff1-5327-b9d2-b5eaa821cd1f",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 629.79879889196923,
+            "y": 1021.2610814493903
+          },
+          "nodeIndex": "dim_team",
+          "nodeLineageTag": "e5811019-3a77-59a4-81d6-54f546a34f3f",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 339.8979380056735,
+            "y": 785.29836449566483
+          },
+          "nodeIndex": "fact_player_games",
+          "nodeLineageTag": "f19865e5-0df7-5a1e-841f-80f79b3c1742",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 331.50197291778233,
+            "y": -50
+          },
+          "nodeIndex": "fact_predictions",
+          "nodeLineageTag": "d21444fd-eae4-5963-b2f2-c8267bbdeca2",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 629.81079992527225,
+            "y": 665.60061199336269
+          },
+          "nodeIndex": "fact_team_games",
+          "nodeLineageTag": "6060c107-ca46-5213-9742-3eae37fff41b",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1142.8107999252725,
+            "y": 568.99001884572431
+          },
+          "nodeIndex": "compare_season_a",
+          "nodeLineageTag": "8dc68fc6-7fee-530e-8ed1-bd8533d6f43a",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1426.8107999252725,
+            "y": 568.99001884572431
+          },
+          "nodeIndex": "compare_season_b",
+          "nodeLineageTag": "aa471672-b40d-5c13-b8d4-bdb8b6be9716",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1710.8107999252725,
+            "y": 580.99001884572431
+          },
+          "nodeIndex": "compare_stat",
+          "nodeLineageTag": "d67e9acc-8610-5972-a752-d711c3115bbd",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "Tüm tablolar",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "Tüm tablolar",
+  "defaultDiagram": "Tüm tablolar"
+}

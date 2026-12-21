@@ -1,0 +1,29 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation PBI_QueryOrder = ["BigQueryProject", "dim_team", "dim_season", "dim_player", "fact_team_games", "fact_player_games", "fact_predictions", "data_quality_checks"]
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table dim_team
+ref table dim_season
+ref table dim_player
+ref table fact_team_games
+ref table fact_player_games
+ref table fact_predictions
+ref table data_quality_checks
+ref table dim_date
+ref table compare_season_a
+ref table compare_season_b
+ref table compare_stat
+
+ref cultureInfo en-US
+

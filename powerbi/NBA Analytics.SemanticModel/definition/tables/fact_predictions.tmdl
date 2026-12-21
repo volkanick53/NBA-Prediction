@@ -1,0 +1,263 @@
+table fact_predictions
+	lineageTag: d21444fd-eae4-5963-b2f2-c8267bbdeca2
+
+	measure 'Graded Games' = CALCULATE ( COUNTROWS ( fact_predictions ), fact_predictions[status] = "Graded" )
+		formatString: #,0
+		displayFolder: Model
+		lineageTag: b051a5da-cca6-5ae1-bc69-6c175486ac15
+
+	measure 'Model Accuracy' = DIVIDE ( CALCULATE ( SUM ( fact_predictions[winner_correct] ), fact_predictions[status] = "Graded" ), [Graded Games] )
+		formatString: 0.0%
+		displayFolder: Model
+		lineageTag: aa7800a9-459e-5d90-8a73-e6de8ecc7474
+
+	measure 'Avg Confidence' = CALCULATE ( AVERAGE ( fact_predictions[confidence] ), fact_predictions[status] = "Graded" )
+		formatString: 0.0%
+		displayFolder: Model
+		lineageTag: 24de4755-51ae-53df-a263-e646881b94f3
+
+	measure 'Calibration Gap' = [Model Accuracy] - [Avg Confidence]
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Model
+		lineageTag: 2ff00fb9-92d8-5671-b5b2-f26390df0dfc
+
+	measure 'Brier Score' = CALCULATE ( AVERAGE ( fact_predictions[brier] ), fact_predictions[status] = "Graded" )
+		formatString: 0.000
+		displayFolder: Model
+		lineageTag: 7b83f40e-557f-5c7d-b298-cedb5b16f6da
+
+	measure 'Model Spread MAE' = AVERAGE ( fact_predictions[spread_abs_error] )
+		formatString: 0.0
+		displayFolder: Model
+		lineageTag: 5e833647-72f5-5a8a-a890-3378eb27f9e8
+
+	measure 'Market Spread MAE' = AVERAGE ( fact_predictions[market_spread_abs_error] )
+		formatString: 0.0
+		displayFolder: Model
+		lineageTag: 190af5b7-fb51-514f-9a6a-232b0e8dca1b
+
+	measure 'Cumulative Accuracy' = VAR d = MAX ( dim_date[Date] ) VAR lastGraded = CALCULATE ( MAX ( fact_predictions[game_date] ), REMOVEFILTERS ( dim_date ), fact_predictions[status] = "Graded" ) RETURN IF ( d <= lastGraded, CALCULATE ( [Model Accuracy], REMOVEFILTERS ( dim_date ), fact_predictions[game_date] <= d ) )
+		formatString: 0.0%
+		displayFolder: Model
+		lineageTag: 3d7db1d5-5e4f-581e-8e9b-d24da7e8e32b
+
+	measure 'Result Color' = SWITCH ( SELECTEDVALUE ( fact_predictions[result] ), "Correct", "#1E8E5A", "Wrong", "#C9302C", "#8A94A3" )
+		displayFolder: Formatting
+		lineageTag: cec0e5ca-20a6-5741-8313-7438c4818dcf
+
+	column game_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 28cf9ed8-ac35-5b12-91c8-dc4b86111b1f
+		summarizeBy: none
+		sourceColumn: game_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column game_date
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: aa008fb9-c709-511c-9c7b-a20fea753470
+		summarizeBy: none
+		sourceColumn: game_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column season
+		dataType: string
+		isHidden
+		lineageTag: 4b83c93b-5ce8-5dd6-83df-7efb7e397888
+		summarizeBy: none
+		sourceColumn: season
+
+		annotation SummarizationSetBy = Automatic
+
+	column model_version
+		dataType: string
+		lineageTag: 5d73fb5e-aa4e-5b8a-a52b-a7cf3a637f48
+		summarizeBy: none
+		sourceColumn: model_version
+
+		annotation SummarizationSetBy = Automatic
+
+	column home_team
+		dataType: string
+		lineageTag: 9402c5c2-50b1-58c5-9df5-f50455a516fd
+		summarizeBy: none
+		sourceColumn: home_team
+
+		annotation SummarizationSetBy = Automatic
+
+	column away_team
+		dataType: string
+		lineageTag: 93565d06-be8b-5dfc-8700-d9715dda0fab
+		summarizeBy: none
+		sourceColumn: away_team
+
+		annotation SummarizationSetBy = Automatic
+
+	column home_win_prob
+		dataType: double
+		formatString: 0.0%
+		lineageTag: b9332352-9748-5604-a37a-002ce47e3472
+		summarizeBy: none
+		sourceColumn: home_win_prob
+
+		annotation SummarizationSetBy = Automatic
+
+	column confidence
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 59a325f6-3cd2-56d1-b201-15677d28059b
+		summarizeBy: none
+		sourceColumn: confidence
+
+		annotation SummarizationSetBy = Automatic
+
+	column confidence_band
+		dataType: string
+		lineageTag: c4af4c5f-345f-5898-8d4e-d12420751f8d
+		summarizeBy: none
+		sourceColumn: confidence_band
+
+		annotation SummarizationSetBy = Automatic
+
+	column predicted_winner
+		dataType: string
+		lineageTag: 71f67a5e-b0fb-5201-969d-6a44dc296114
+		summarizeBy: none
+		sourceColumn: predicted_winner
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: 7ff4aaef-a9f5-5927-b704-4067e01e2ba4
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	column winner_correct
+		dataType: int64
+		formatString: 0
+		lineageTag: 8774257e-edb4-5eda-940a-72c115de8feb
+		summarizeBy: none
+		sourceColumn: winner_correct
+
+		annotation SummarizationSetBy = Automatic
+
+	column result
+		dataType: string
+		lineageTag: 0d0a6d60-19f2-5456-bfc4-6532ef55536d
+		summarizeBy: none
+		sourceColumn: result
+
+		annotation SummarizationSetBy = Automatic
+
+	column pred_spread
+		dataType: double
+		formatString: 0.0
+		lineageTag: b91db95c-70fb-5e81-a0f4-a82c6d35e74f
+		summarizeBy: none
+		sourceColumn: pred_spread
+
+		annotation SummarizationSetBy = Automatic
+
+	column actual_spread
+		dataType: double
+		formatString: 0.0
+		lineageTag: 6753b1ea-2a8a-563e-ae83-a2e7211d08fe
+		summarizeBy: none
+		sourceColumn: actual_spread
+
+		annotation SummarizationSetBy = Automatic
+
+	column pred_total
+		dataType: double
+		formatString: 0.0
+		lineageTag: fd2acee1-941a-5980-93fa-cf16e17d7d43
+		summarizeBy: none
+		sourceColumn: pred_total
+
+		annotation SummarizationSetBy = Automatic
+
+	column actual_total
+		dataType: double
+		formatString: 0.0
+		lineageTag: de4cc261-efc7-58f3-9396-a4a0e486eb71
+		summarizeBy: none
+		sourceColumn: actual_total
+
+		annotation SummarizationSetBy = Automatic
+
+	column spread_abs_error
+		dataType: double
+		formatString: 0.0
+		lineageTag: d9de5736-bd5d-57fa-aae4-0293dc344546
+		summarizeBy: none
+		sourceColumn: spread_abs_error
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_abs_error
+		dataType: double
+		formatString: 0.0
+		lineageTag: 3649930b-410b-5a64-ac4c-ed165451f5c1
+		summarizeBy: none
+		sourceColumn: total_abs_error
+
+		annotation SummarizationSetBy = Automatic
+
+	column brier
+		dataType: double
+		formatString: 0.0
+		lineageTag: b2cea6d6-4cd2-532c-af2f-9514fc6336fe
+		summarizeBy: none
+		sourceColumn: brier
+
+		annotation SummarizationSetBy = Automatic
+
+	column log_loss
+		dataType: double
+		formatString: 0.0
+		lineageTag: 957c40cb-5656-58d1-b76f-f3a1b7c2de7a
+		summarizeBy: none
+		sourceColumn: log_loss
+
+		annotation SummarizationSetBy = Automatic
+
+	column market_spread
+		dataType: double
+		formatString: 0.0
+		lineageTag: 2953019e-98cd-58a3-8ca0-bd686f649776
+		summarizeBy: none
+		sourceColumn: market_spread
+
+		annotation SummarizationSetBy = Automatic
+
+	column market_spread_abs_error
+		dataType: double
+		formatString: 0.0
+		lineageTag: db9c22fd-db9a-5787-8c9d-15dd1e4aa5c5
+		summarizeBy: none
+		sourceColumn: market_spread_abs_error
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_predictions = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = "nba_analytics", Kind = "Schema"]}[Data],
+				    View = Dataset{[Name = "pbi_fact_predictions", Kind = "View"]}[Data],
+				    Typed = Table.TransformColumnTypes(View, {{"game_id", Int64.Type}, {"game_date", type date}, {"season", type text}, {"model_version", type text}, {"home_team", type text}, {"away_team", type text}, {"home_win_prob", type number}, {"confidence", type number}, {"confidence_band", type text}, {"predicted_winner", type text}, {"status", type text}, {"winner_correct", Int64.Type}, {"result", type text}, {"pred_spread", type number}, {"actual_spread", type number}, {"pred_total", type number}, {"actual_total", type number}, {"spread_abs_error", type number}, {"total_abs_error", type number}, {"brier", type number}, {"log_loss", type number}, {"market_spread", type number}, {"market_spread_abs_error", type number}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

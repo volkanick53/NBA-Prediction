@@ -235,6 +235,16 @@ Late scratches after publication are missed; players with no NBA minutes are not
 season-level profile metrics already in the warehouse (shot-location mix, USG%, BPM, on/off) are
 not yet model features — the next experiment, gated on the same walk-forward test.
 
+## Power BI report
+
+A 7-page Power BI report on the same BigQuery warehouse, for analyst-style reporting: league
+trends (pace, scoring, 3-point rate), team standings and efficiency, player stats, a player
+season-vs-season comparison, the prediction model's KPIs and automated data quality checks.
+Star schema, 76 DAX measures, refreshed directly from BigQuery views. The report is kept in
+Git as a Power BI project (PBIP/TMDL) generated from code. Details: [`powerbi/`](powerbi/README.md).
+
+![Power BI league overview](powerbi/screenshots/league_overview.jpg)
+
 ---
 
 ## Repository
@@ -247,6 +257,7 @@ models/     training & validation (train.py), trained models (JSON), evaluation 
             simulate_*/project_* = earlier season-simulation experiments (not used by the live model)
 api/        website + JSON API (FastAPI, server-rendered templates)
 deploy/     Google Cloud deployment scripts
+powerbi/    Power BI report (PBIP), its SQL views and generator script
 ```
 
 ```bash

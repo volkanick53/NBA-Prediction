@@ -12,6 +12,8 @@ venv/
 !firebase.json
 # frontend config
 !frontend/*.json
+# Power BI project files (definition only; local cache and settings stay out)
+!powerbi/**/*.json
 
 # Data & Scraping Artifacts
 *.csv
@@ -40,3 +42,6 @@ project plan.md
 basketball.md
 frontend/AGENTS.md
 frontend/CLAUDE.md
+
+# Power BI Desktop local cache (data snapshot and user settings)
+powerbi/**/.pbi/

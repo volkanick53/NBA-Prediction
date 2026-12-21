@@ -1,0 +1,365 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "team_v12",
+  "position": {
+    "x": 24,
+    "y": 460,
+    "z": 11000,
+    "height": 240,
+    "width": 1232,
+    "tabOrder": 11000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_player"
+                    }
+                  },
+                  "Property": "player_name"
+                }
+              },
+              "queryRef": "dim_player.player_name",
+              "nativeQueryRef": "player_name",
+              "displayName": "Player"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_player_games"
+                    }
+                  },
+                  "Property": "Player Games"
+                }
+              },
+              "queryRef": "fact_player_games.Player Games",
+              "nativeQueryRef": "Player Games",
+              "displayName": "Games"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_player_games"
+                    }
+                  },
+                  "Property": "Minutes per Game"
+                }
+              },
+              "queryRef": "fact_player_games.Minutes per Game",
+              "nativeQueryRef": "Minutes per Game",
+              "displayName": "MPG"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_player_games"
+                    }
+                  },
+                  "Property": "PPG"
+                }
+              },
+              "queryRef": "fact_player_games.PPG",
+              "nativeQueryRef": "PPG"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_player_games"
+                    }
+                  },
+                  "Property": "RPG"
+                }
+              },
+              "queryRef": "fact_player_games.RPG",
+              "nativeQueryRef": "RPG"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_player_games"
+                    }
+                  },
+                  "Property": "APG"
+                }
+              },
+              "queryRef": "fact_player_games.APG",
+              "nativeQueryRef": "APG"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_player_games"
+                    }
+                  },
+                  "Property": "TS %"
+                }
+              },
+              "queryRef": "fact_player_games.TS %",
+              "nativeQueryRef": "TS %"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_player_games"
+                    }
+                  },
+                  "Property": "Double-Doubles"
+                }
+              },
+              "queryRef": "fact_player_games.Double-Doubles",
+              "nativeQueryRef": "Double-Doubles"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "fact_player_games"
+                  }
+                },
+                "Property": "PPG"
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "objects": {
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "columnFormatting": [
+        {
+          "properties": {
+            "dataBars": {
+              "positiveColor": {
+                "solid": {
+                  "color": {
+                    "expr": {
+                      "Literal": {
+                        "Value": "'#C3D8EE'"
+                      }
+                    }
+                  }
+                }
+              },
+              "negativeColor": {
+                "solid": {
+                  "color": {
+                    "expr": {
+                      "Literal": {
+                        "Value": "'#E8A3A0'"
+                      }
+                    }
+                  }
+                }
+              },
+              "axisColor": {
+                "solid": {
+                  "color": {
+                    "expr": {
+                      "Literal": {
+                        "Value": "'#9AA5B4'"
+                      }
+                    }
+                  }
+                }
+              },
+              "reverseDirection": {
+                "expr": {
+                  "Literal": {
+                    "Value": "false"
+                  }
+                }
+              },
+              "hideText": {
+                "expr": {
+                  "Literal": {
+                    "Value": "false"
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fact_player_games.PPG"
+          }
+        }
+      ],
+      "columnWidth": [
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "362.6D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "dim_player.player_name"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "141.6D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fact_player_games.Player Games"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "113.3D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fact_player_games.Minutes per Game"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "113.3D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fact_player_games.PPG"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "113.3D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fact_player_games.RPG"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "113.3D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fact_player_games.APG"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "113.3D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fact_player_games.TS %"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "113.3D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fact_player_games.Double-Doubles"
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Player stats for the team'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

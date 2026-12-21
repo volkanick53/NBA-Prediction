@@ -1,0 +1,17 @@
+table compare_season_b
+	lineageTag: aa471672-b40d-5c13-b8d4-bdb8b6be9716
+
+	column Season
+		dataType: string
+		lineageTag: 5acd4dd6-3959-5591-a79e-fed35f5ecd41
+		summarizeBy: none
+		sourceColumn: [Season]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition compare_season_b = calculated
+		mode: import
+		source = SELECTCOLUMNS ( dim_season, "Season", dim_season[season] )
+
+	annotation PBI_Id = ca29aeee50d154a397a076eaad97f77b
+

@@ -1,0 +1,378 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "model_v09",
+  "position": {
+    "x": 24,
+    "y": 470,
+    "z": 8000,
+    "height": 230,
+    "width": 1232,
+    "tabOrder": 8000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_predictions"
+                    }
+                  },
+                  "Property": "game_date"
+                }
+              },
+              "queryRef": "fact_predictions.game_date",
+              "nativeQueryRef": "game_date",
+              "displayName": "Date"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_predictions"
+                    }
+                  },
+                  "Property": "away_team"
+                }
+              },
+              "queryRef": "fact_predictions.away_team",
+              "nativeQueryRef": "away_team",
+              "displayName": "Away"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_predictions"
+                    }
+                  },
+                  "Property": "home_team"
+                }
+              },
+              "queryRef": "fact_predictions.home_team",
+              "nativeQueryRef": "home_team",
+              "displayName": "Home"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_predictions"
+                    }
+                  },
+                  "Property": "predicted_winner"
+                }
+              },
+              "queryRef": "fact_predictions.predicted_winner",
+              "nativeQueryRef": "predicted_winner",
+              "displayName": "Predicted winner"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_predictions"
+                    }
+                  },
+                  "Property": "confidence"
+                }
+              },
+              "queryRef": "fact_predictions.confidence",
+              "nativeQueryRef": "confidence",
+              "displayName": "Confidence"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_predictions"
+                    }
+                  },
+                  "Property": "result"
+                }
+              },
+              "queryRef": "fact_predictions.result",
+              "nativeQueryRef": "result",
+              "displayName": "Result"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_predictions"
+                    }
+                  },
+                  "Property": "pred_spread"
+                }
+              },
+              "queryRef": "fact_predictions.pred_spread",
+              "nativeQueryRef": "pred_spread",
+              "displayName": "Predicted margin"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_predictions"
+                    }
+                  },
+                  "Property": "actual_spread"
+                }
+              },
+              "queryRef": "fact_predictions.actual_spread",
+              "nativeQueryRef": "actual_spread",
+              "displayName": "Actual margin"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_predictions"
+                    }
+                  },
+                  "Property": "spread_abs_error"
+                }
+              },
+              "queryRef": "fact_predictions.spread_abs_error",
+              "nativeQueryRef": "spread_abs_error",
+              "displayName": "Margin error"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "fact_predictions"
+                  }
+                },
+                "Property": "game_date"
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "objects": {
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "values": [
+        {
+          "properties": {
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "fact_predictions"
+                        }
+                      },
+                      "Property": "Result Color"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 1
+                }
+              }
+            ],
+            "metadata": "fact_predictions.result"
+          }
+        }
+      ],
+      "columnWidth": [
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "131.6D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fact_predictions.game_date"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "131.6D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fact_predictions.away_team"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "131.6D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fact_predictions.home_team"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "131.6D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fact_predictions.predicted_winner"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "131.6D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fact_predictions.confidence"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "131.6D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fact_predictions.result"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "131.6D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fact_predictions.pred_spread"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "131.6D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fact_predictions.actual_spread"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "131.6D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fact_predictions.spread_abs_error"
+          }
+        }
+      ],
+      "columnHeaders": [
+        {
+          "properties": {}
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Prediction log'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

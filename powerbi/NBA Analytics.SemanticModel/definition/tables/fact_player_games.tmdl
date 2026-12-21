@@ -1,0 +1,392 @@
+table fact_player_games
+	lineageTag: f19865e5-0df7-5a1e-841f-80f79b3c1742
+
+	measure 'Player Games' = COUNTROWS ( fact_player_games )
+		formatString: #,0
+		displayFolder: Player
+		lineageTag: 315ea2d3-b2b1-527b-bfae-acbeaaa05b26
+
+	measure Players = DISTINCTCOUNT ( fact_player_games[player_id] )
+		formatString: #,0
+		displayFolder: Player
+		lineageTag: 3a7884a7-68bc-5505-9310-9f6919216e8a
+
+	measure 'Minutes per Game' = DIVIDE ( SUM ( fact_player_games[minutes] ), [Player Games] )
+		formatString: 0.0
+		displayFolder: Player
+		lineageTag: 9fd61bb2-0014-5cd8-aca2-e29291eecc1f
+
+	measure PPG = DIVIDE ( SUM ( fact_player_games[pts] ), [Player Games] )
+		formatString: 0.0
+		displayFolder: Player
+		lineageTag: 9612802f-8bd7-5fa2-8d51-aedc3bdb00f9
+
+	measure RPG = DIVIDE ( SUM ( fact_player_games[trb] ), [Player Games] )
+		formatString: 0.0
+		displayFolder: Player
+		lineageTag: f35efc76-f300-5494-918b-c8ccad6ff84e
+
+	measure APG = DIVIDE ( SUM ( fact_player_games[ast] ), [Player Games] )
+		formatString: 0.0
+		displayFolder: Player
+		lineageTag: 2c4a7211-cc3c-5f0d-90fb-45f801332359
+
+	measure '3PM per Game' = DIVIDE ( SUM ( fact_player_games[fg3m] ), [Player Games] )
+		formatString: 0.0
+		displayFolder: Player
+		lineageTag: 4b8e399c-9949-56d5-a7cb-13bffd0b0b24
+
+	measure 'TS %' = DIVIDE ( SUM ( fact_player_games[pts] ), 2 * ( SUM ( fact_player_games[fga] ) + 0.44 * SUM ( fact_player_games[fta] ) ) )
+		formatString: 0.0%
+		displayFolder: Player
+		lineageTag: 847ac8fd-7ee4-59e9-8a4f-dfe6ebb538f9
+
+	measure Double-Doubles = COUNTROWS ( FILTER ( fact_player_games, ( fact_player_games[pts] >= 10 ) + ( fact_player_games[trb] >= 10 ) + ( fact_player_games[ast] >= 10 ) + ( fact_player_games[stl] >= 10 ) + ( fact_player_games[blk] >= 10 ) >= 2 ) ) + 0
+		formatString: 0
+		displayFolder: Player
+		lineageTag: ab369039-3c2d-5640-b198-e970860e7d2b
+
+	measure 'PPG (min 15 games)' = IF ( [Player Games] >= 15, [PPG] )
+		formatString: 0.0
+		displayFolder: Player
+		lineageTag: e56a6d83-ce3b-5d20-b182-3bcef528be11
+
+	measure 'TS % (min 15 games)' = IF ( [Player Games] >= 15, [TS %] )
+		formatString: 0.0%
+		displayFolder: Player
+		lineageTag: db17757e-1588-5cb4-a3bc-d579210b55f9
+
+	measure 'Steals per Game' = DIVIDE ( SUM ( fact_player_games[stl] ), [Player Games] )
+		formatString: 0.0
+		displayFolder: Player
+		lineageTag: 43742244-5069-5535-8e1d-35895fd5466d
+
+	measure 'Blocks per Game' = DIVIDE ( SUM ( fact_player_games[blk] ), [Player Games] )
+		formatString: 0.0
+		displayFolder: Player
+		lineageTag: ee1d1943-9482-5f02-8aba-8b586e9ec395
+
+	measure 'Player FG %' = DIVIDE ( SUM ( fact_player_games[fgm] ), SUM ( fact_player_games[fga] ) )
+		formatString: 0.0%
+		displayFolder: Player
+		lineageTag: 23839a5a-585b-55c8-9f02-62bb32a14f81
+
+	measure 'Player 3P %' = DIVIDE ( SUM ( fact_player_games[fg3m] ), SUM ( fact_player_games[fg3a] ) )
+		formatString: 0.0%
+		displayFolder: Player
+		lineageTag: 3665a0ee-8898-5e7c-8264-a294a8ed5138
+
+	measure 'Stat Value' = IF ( [Player Games] > 0, SWITCH ( SELECTEDVALUE ( compare_stat[Stat] ), "Games", [Player Games], "Minutes", [Minutes per Game], "Points", [PPG], "Rebounds", [RPG], "Assists", [APG], "3-pointers made", [3PM per Game], "Steals", [Steals per Game], "Blocks", [Blocks per Game], "FG %", [Player FG %], "3P %", [Player 3P %], "TS %", [TS %], "Double-doubles", [Double-Doubles] ) )
+		displayFolder: Season Comparison
+		lineageTag: 71c810c6-e5a4-5ad0-ae08-707e64a23721
+
+	measure 'Value A' = CALCULATE ( [Stat Value], TREATAS ( VALUES ( compare_season_a[Season] ), dim_season[season] ) )
+		displayFolder: Season Comparison
+		lineageTag: 90b28954-ca9c-5e19-9731-6c9d9a648bb3
+
+	measure 'Value B' = CALCULATE ( [Stat Value], TREATAS ( VALUES ( compare_season_b[Season] ), dim_season[season] ) )
+		displayFolder: Season Comparison
+		lineageTag: 3e8c11e0-b172-5b6c-bbfb-7f8b6bfbf8b9
+
+	measure 'Season A Text' = VAR v = [Value A] RETURN IF ( ISBLANK ( v ), "–", FORMAT ( v, SELECTEDVALUE ( compare_stat[Format], "0.0" ) ) )
+		displayFolder: Season Comparison
+		lineageTag: e05b112c-b09e-5ea2-90f6-7ae20220d32d
+
+	measure 'Season B Text' = VAR v = [Value B] RETURN IF ( ISBLANK ( v ), "–", FORMAT ( v, SELECTEDVALUE ( compare_stat[Format], "0.0" ) ) )
+		displayFolder: Season Comparison
+		lineageTag: a5bcb0b3-7c12-55ab-8d53-854e26526616
+
+	measure Change = IF ( NOT ISBLANK ( [Value A] ) && NOT ISBLANK ( [Value B] ), [Value B] - [Value A] )
+		displayFolder: Season Comparison
+		lineageTag: bd95beef-d53f-550a-8533-5fd51a81fb47
+
+	measure 'Change Text' = VAR c = [Change] VAR f = SELECTEDVALUE ( compare_stat[Format], "0.0" ) RETURN IF ( ISBLANK ( c ), "–", IF ( c > 0, "+" ) & IF ( f = "0.0%", FORMAT ( c * 100, "0.0" ) & " pts", FORMAT ( c, f ) ) )
+		displayFolder: Season Comparison
+		lineageTag: 4b6cac84-fe13-5558-a451-c66194eaf231
+
+	measure 'Change %' = IF ( SELECTEDVALUE ( compare_stat[Format] ) <> "0.0%", DIVIDE ( [Change], [Value A] ) )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Season Comparison
+		lineageTag: 2dab8060-d37a-595c-b5fb-68afdd6d473a
+
+	measure 'Change Color' = VAR c = ROUND ( [Change], 3 ) RETURN SWITCH ( TRUE (), SELECTEDVALUE ( compare_stat[Stat] ) = "Games" || ISBLANK ( c ) || ABS ( c ) < 0.05 && SELECTEDVALUE ( compare_stat[Format] ) <> "0.0%" || ABS ( c ) < 0.0005, "#8A94A3", c > 0, "#1E8E5A", "#C9302C" )
+		displayFolder: Formatting
+		lineageTag: 778cf64c-859f-5dcb-8ef5-654cd1e5757a
+
+	measure 'Chart Season A' = IF ( SELECTEDVALUE ( compare_stat[In Chart] ) = 1, [Value A] )
+		formatString: 0.0
+		displayFolder: Season Comparison
+		lineageTag: bea35ec0-4a99-5b07-b5d6-e4c6bd505c31
+
+	measure 'Chart Season B' = IF ( SELECTEDVALUE ( compare_stat[In Chart] ) = 1, [Value B] )
+		formatString: 0.0
+		displayFolder: Season Comparison
+		lineageTag: 7bbd5176-3015-5f94-a9bf-6129770e02ce
+
+	measure 'Compare Games' = CALCULATE ( [Season A Text] & "  →  " & [Season B Text], compare_stat[Stat] = "Games" )
+		displayFolder: Season Comparison
+		lineageTag: 96cd44ee-081e-54c0-8a7b-23ab4cefd60d
+
+	measure 'Compare Points' = CALCULATE ( [Season A Text] & "  →  " & [Season B Text], compare_stat[Stat] = "Points" )
+		displayFolder: Season Comparison
+		lineageTag: ad054e17-d3fc-5bfc-91c0-2eb11fc337a6
+
+	measure 'Compare Rebounds' = CALCULATE ( [Season A Text] & "  →  " & [Season B Text], compare_stat[Stat] = "Rebounds" )
+		displayFolder: Season Comparison
+		lineageTag: 31200772-cefa-579a-820d-cca37fb04be7
+
+	measure 'Compare Assists' = CALCULATE ( [Season A Text] & "  →  " & [Season B Text], compare_stat[Stat] = "Assists" )
+		displayFolder: Season Comparison
+		lineageTag: e396da84-79b6-5584-84ac-0f5bf243a194
+
+	measure 'Compare TS %' = CALCULATE ( [Season A Text] & "  →  " & [Season B Text], compare_stat[Stat] = "TS %" )
+		displayFolder: Season Comparison
+		lineageTag: f6907797-83ce-53eb-9e10-9297c3cf72fd
+
+	column season
+		dataType: string
+		isHidden
+		lineageTag: 7bf9cbba-7b27-5b7d-9fe3-2e8fa0bf915f
+		summarizeBy: none
+		sourceColumn: season
+
+		annotation SummarizationSetBy = Automatic
+
+	column game_id
+		dataType: string
+		lineageTag: f761b03f-28b2-5322-a20b-399e5c9b521b
+		summarizeBy: none
+		sourceColumn: game_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column game_date
+		dataType: dateTime
+		isHidden
+		formatString: dd mmm yyyy
+		lineageTag: be01a3d4-7b7e-5356-99f2-43ee8814bb37
+		summarizeBy: none
+		sourceColumn: game_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column game_phase
+		dataType: string
+		lineageTag: 552941c9-29ca-51d0-b4fa-690ff142d661
+		summarizeBy: none
+		sourceColumn: game_phase
+
+		annotation SummarizationSetBy = Automatic
+
+	column player_id
+		dataType: string
+		isHidden
+		lineageTag: 91e91828-74cc-55f2-908d-a78b982945db
+		summarizeBy: none
+		sourceColumn: player_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column team
+		dataType: string
+		isHidden
+		lineageTag: e64a3f03-0457-589c-a633-2cdfec986e7f
+		summarizeBy: none
+		sourceColumn: team
+
+		annotation SummarizationSetBy = Automatic
+
+	column opp
+		dataType: string
+		lineageTag: 9546d7fe-de58-5923-9c86-4c724b1fc2ed
+		summarizeBy: none
+		sourceColumn: opp
+
+		annotation SummarizationSetBy = Automatic
+
+	column home_away
+		dataType: string
+		lineageTag: 7f40cb36-49a9-558b-aff2-8aa2a6935071
+		summarizeBy: none
+		sourceColumn: home_away
+
+		annotation SummarizationSetBy = Automatic
+
+	column team_win
+		dataType: int64
+		formatString: 0
+		lineageTag: 7b4b0254-8927-595d-ba34-72b5aa3bf7cd
+		summarizeBy: none
+		sourceColumn: team_win
+
+		annotation SummarizationSetBy = Automatic
+
+	column minutes
+		dataType: double
+		formatString: 0.0
+		lineageTag: 09b21ace-fe0e-5d39-96fd-c133cb8d23e2
+		summarizeBy: none
+		sourceColumn: minutes
+
+		annotation SummarizationSetBy = Automatic
+
+	column pts
+		dataType: int64
+		formatString: 0
+		lineageTag: cd9e73a1-a987-551c-b892-0ad6beb80cd8
+		summarizeBy: none
+		sourceColumn: pts
+
+		annotation SummarizationSetBy = Automatic
+
+	column fgm
+		dataType: int64
+		formatString: 0
+		lineageTag: ec6f64fb-1de1-551c-b6d6-1f19398ae0cc
+		summarizeBy: none
+		sourceColumn: fgm
+
+		annotation SummarizationSetBy = Automatic
+
+	column fga
+		dataType: int64
+		formatString: 0
+		lineageTag: 51a51f46-acb7-5015-8736-291984e8dd0b
+		summarizeBy: none
+		sourceColumn: fga
+
+		annotation SummarizationSetBy = Automatic
+
+	column fg3m
+		dataType: int64
+		formatString: 0
+		lineageTag: 75dfc7c2-e0d0-5083-90ab-92aad68de340
+		summarizeBy: none
+		sourceColumn: fg3m
+
+		annotation SummarizationSetBy = Automatic
+
+	column fg3a
+		dataType: int64
+		formatString: 0
+		lineageTag: edd7a821-c6e1-50f9-b161-f8fec8d73d39
+		summarizeBy: none
+		sourceColumn: fg3a
+
+		annotation SummarizationSetBy = Automatic
+
+	column ftm
+		dataType: int64
+		formatString: 0
+		lineageTag: a3557ef0-4461-51bd-86cb-480254efca55
+		summarizeBy: none
+		sourceColumn: ftm
+
+		annotation SummarizationSetBy = Automatic
+
+	column fta
+		dataType: int64
+		formatString: 0
+		lineageTag: 452404e4-b615-5057-aac1-deb45bc55375
+		summarizeBy: none
+		sourceColumn: fta
+
+		annotation SummarizationSetBy = Automatic
+
+	column orb
+		dataType: int64
+		formatString: 0
+		lineageTag: 3c5f6a14-413d-5161-822f-f39232afe1da
+		summarizeBy: none
+		sourceColumn: orb
+
+		annotation SummarizationSetBy = Automatic
+
+	column drb
+		dataType: int64
+		formatString: 0
+		lineageTag: d280b630-9768-5902-b495-980d1b940e39
+		summarizeBy: none
+		sourceColumn: drb
+
+		annotation SummarizationSetBy = Automatic
+
+	column trb
+		dataType: int64
+		formatString: 0
+		lineageTag: fd0b0cdd-eaa8-545d-9c94-e600e34a80a0
+		summarizeBy: none
+		sourceColumn: trb
+
+		annotation SummarizationSetBy = Automatic
+
+	column ast
+		dataType: int64
+		formatString: 0
+		lineageTag: e8f0e763-f707-5547-964e-f432851278a4
+		summarizeBy: none
+		sourceColumn: ast
+
+		annotation SummarizationSetBy = Automatic
+
+	column stl
+		dataType: int64
+		formatString: 0
+		lineageTag: bb99e51e-609a-58f5-af87-fa47eaf4dbbb
+		summarizeBy: none
+		sourceColumn: stl
+
+		annotation SummarizationSetBy = Automatic
+
+	column blk
+		dataType: int64
+		formatString: 0
+		lineageTag: 5e1b39ff-6159-524c-b7ec-7f6177092040
+		summarizeBy: none
+		sourceColumn: blk
+
+		annotation SummarizationSetBy = Automatic
+
+	column tov
+		dataType: int64
+		formatString: 0
+		lineageTag: e5529317-3128-5109-85f8-fb488cc19f50
+		summarizeBy: none
+		sourceColumn: tov
+
+		annotation SummarizationSetBy = Automatic
+
+	column pf
+		dataType: int64
+		formatString: 0
+		lineageTag: 5a985051-8619-5b19-91f5-c1cbd93665bf
+		summarizeBy: none
+		sourceColumn: pf
+
+		annotation SummarizationSetBy = Automatic
+
+	column plus_minus
+		dataType: double
+		formatString: 0.0
+		lineageTag: 308ad8e3-edf5-52be-ab12-7d04d3a9b422
+		summarizeBy: none
+		sourceColumn: plus_minus
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_player_games = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = "nba_analytics", Kind = "Schema"]}[Data],
+				    View = Dataset{[Name = "pbi_fact_player_games", Kind = "View"]}[Data],
+				    Typed = Table.TransformColumnTypes(View, {{"season", type text}, {"game_id", type text}, {"game_date", type date}, {"game_phase", type text}, {"player_id", type text}, {"team", type text}, {"opp", type text}, {"home_away", type text}, {"team_win", Int64.Type}, {"minutes", type number}, {"pts", Int64.Type}, {"fgm", Int64.Type}, {"fga", Int64.Type}, {"fg3m", Int64.Type}, {"fg3a", Int64.Type}, {"ftm", Int64.Type}, {"fta", Int64.Type}, {"orb", Int64.Type}, {"drb", Int64.Type}, {"trb", Int64.Type}, {"ast", Int64.Type}, {"stl", Int64.Type}, {"blk", Int64.Type}, {"tov", Int64.Type}, {"pf", Int64.Type}, {"plus_minus", type number}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

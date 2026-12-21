@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "NBA Analytics"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "14bac88b-6897-59d6-b7b7-d4accf1d2978"
+  }
+}

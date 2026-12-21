@@ -1,0 +1,453 @@
+table fact_team_games
+	lineageTag: 6060c107-ca46-5213-9742-3eae37fff41b
+
+	measure Games = DISTINCTCOUNT ( fact_team_games[game_id] )
+		formatString: #,0
+		displayFolder: Team
+		lineageTag: 4417d0c6-a641-5e39-b230-7f8ab3d3605b
+
+	measure 'Team Games' = COUNTROWS ( fact_team_games )
+		formatString: #,0
+		displayFolder: Team
+		lineageTag: fbce92bb-4942-5071-9072-e73d29125439
+
+	measure Wins = SUM ( fact_team_games[win] )
+		formatString: 0
+		displayFolder: Team
+		lineageTag: 21dff0a6-9cd4-5c37-8ed9-5744eb48324d
+
+	measure Losses = SUM ( fact_team_games[loss] )
+		formatString: 0
+		displayFolder: Team
+		lineageTag: 614101f9-3a0c-5c17-b8da-cb96198797be
+
+	measure 'Win %' = DIVIDE ( [Wins], [Wins] + [Losses] )
+		formatString: 0.0%
+		displayFolder: Team
+		lineageTag: 940beba2-e1de-56dd-9bd5-f83bf478b9c5
+
+	measure Record = FORMAT ( [Wins], "0" ) & "-" & FORMAT ( [Losses], "0" )
+		displayFolder: Team
+		lineageTag: de53b1aa-b049-540b-8295-00b074928a6f
+
+	measure 'Home Win %' = CALCULATE ( [Win %], fact_team_games[home_away] = "Home" )
+		formatString: 0.0%
+		displayFolder: Team
+		lineageTag: fed36c0c-c6e3-5472-ba08-af702d5aa050
+
+	measure 'Points per Game' = DIVIDE ( SUM ( fact_team_games[pts] ), [Team Games] )
+		formatString: 0.0
+		displayFolder: Team
+		lineageTag: 81a80960-4cb6-5c15-a81f-c6a958a666d9
+
+	measure 'Opp Points per Game' = DIVIDE ( SUM ( fact_team_games[opp_pts] ), [Team Games] )
+		formatString: 0.0
+		displayFolder: Team
+		lineageTag: d1c95d60-f991-5799-82e6-f7cb1860bf6c
+
+	measure 'Avg Margin' = AVERAGE ( fact_team_games[margin] )
+		formatString: +0.0;-0.0;0.0
+		displayFolder: Team
+		lineageTag: 44cf6b73-65bc-5fa9-9282-2f46c0102080
+
+	measure Pace = DIVIDE ( 48 * ( SUM ( fact_team_games[possessions] ) + SUM ( fact_team_games[opp_possessions] ) ) / 2, SUM ( fact_team_games[game_minutes] ) )
+		formatString: 0.0
+		displayFolder: Team
+		lineageTag: ebb16f7a-9bc8-5b92-9e5a-196efe045433
+
+	measure 'Offensive Rating' = 100 * DIVIDE ( SUM ( fact_team_games[pts] ), SUM ( fact_team_games[possessions] ) )
+		formatString: 0.0
+		displayFolder: Team
+		lineageTag: 9f15f0df-526e-545d-a58d-25aff660b6ef
+
+	measure 'Defensive Rating' = 100 * DIVIDE ( SUM ( fact_team_games[opp_pts] ), SUM ( fact_team_games[opp_possessions] ) )
+		formatString: 0.0
+		displayFolder: Team
+		lineageTag: b0ff29e0-9283-553e-88e6-ac5e31b199f7
+
+	measure 'Net Rating' = [Offensive Rating] - [Defensive Rating]
+		formatString: +0.0;-0.0;0.0
+		displayFolder: Team
+		lineageTag: 6a458196-6ab5-5fc4-ac8b-9bb768907f00
+
+	measure 'eFG %' = DIVIDE ( SUM ( fact_team_games[fgm] ) + 0.5 * SUM ( fact_team_games[fg3m] ), SUM ( fact_team_games[fga] ) )
+		formatString: 0.0%
+		displayFolder: Team
+		lineageTag: 2667cefb-4596-5fd4-be24-4e3f4e99959f
+
+	measure '3PA Rate' = DIVIDE ( SUM ( fact_team_games[fg3a] ), SUM ( fact_team_games[fga] ) )
+		formatString: 0.0%
+		displayFolder: Team
+		lineageTag: a0dca2c1-6c7d-5c8e-bcf5-eadfc5b8335c
+
+	measure '3P %' = DIVIDE ( SUM ( fact_team_games[fg3m] ), SUM ( fact_team_games[fg3a] ) )
+		formatString: 0.0%
+		displayFolder: Team
+		lineageTag: 76f5c8c4-e69d-5cff-b0b1-86c9cbaae738
+
+	measure 'Turnover %' = DIVIDE ( SUM ( fact_team_games[tov] ), SUM ( fact_team_games[possessions] ) )
+		formatString: 0.0%
+		displayFolder: Team
+		lineageTag: ad78c22c-a25d-5fd7-9051-0d40318b899c
+
+	measure 'League Pace' = CALCULATE ( [Pace], REMOVEFILTERS ( dim_team ) )
+		formatString: 0.0
+		displayFolder: Team
+		lineageTag: 1b3f38d6-179a-5066-a085-ac77e0624dbb
+
+	measure 'Pace vs League' = [Pace] - [League Pace]
+		formatString: +0.0;-0.0;0.0
+		displayFolder: Team
+		lineageTag: 92214fe2-5b3f-56d7-bb91-a457598d2e3a
+
+	measure 'Win % Rank' = IF ( HASONEVALUE ( dim_team[team_name] ), RANKX ( ALLSELECTED ( dim_team[team_name] ), [Win %], , DESC, Dense ) )
+		formatString: 0
+		displayFolder: Team
+		lineageTag: ecc60610-9418-51e7-ae35-f83d981b3c5a
+
+	column season
+		dataType: string
+		isHidden
+		lineageTag: 3068dfb0-4c7b-5742-98ec-2b714d381443
+		summarizeBy: none
+		sourceColumn: season
+
+		annotation SummarizationSetBy = Automatic
+
+	column game_id
+		dataType: string
+		lineageTag: 5f79a259-fa1e-5459-ab6e-c8935f7853f6
+		summarizeBy: none
+		sourceColumn: game_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column game_date
+		dataType: dateTime
+		isHidden
+		formatString: dd mmm yyyy
+		lineageTag: 326c0fd2-608f-5e6c-b8b2-e83f3a353afb
+		summarizeBy: none
+		sourceColumn: game_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column game_phase
+		dataType: string
+		lineageTag: d1e4b794-afed-50dd-b278-7aee41114487
+		summarizeBy: none
+		sourceColumn: game_phase
+
+		annotation SummarizationSetBy = Automatic
+
+	column team
+		dataType: string
+		isHidden
+		lineageTag: 2c3aae22-79f0-584a-b0e9-5ad4be803df0
+		summarizeBy: none
+		sourceColumn: team
+
+		annotation SummarizationSetBy = Automatic
+
+	column opp
+		dataType: string
+		lineageTag: 2cbd6827-961e-5483-a657-62827ae5fecb
+		summarizeBy: none
+		sourceColumn: opp
+
+		annotation SummarizationSetBy = Automatic
+
+	column home_away
+		dataType: string
+		lineageTag: fd6f24dd-336e-5d89-8603-49be5c38c76e
+		summarizeBy: none
+		sourceColumn: home_away
+
+		annotation SummarizationSetBy = Automatic
+
+	column pts
+		dataType: int64
+		formatString: 0
+		lineageTag: 9aae7026-af69-5851-8cef-287fe387e824
+		summarizeBy: none
+		sourceColumn: pts
+
+		annotation SummarizationSetBy = Automatic
+
+	column opp_pts
+		dataType: int64
+		formatString: 0
+		lineageTag: a092ed95-7213-513f-ac48-ba31804c675c
+		summarizeBy: none
+		sourceColumn: opp_pts
+
+		annotation SummarizationSetBy = Automatic
+
+	column margin
+		dataType: int64
+		formatString: 0
+		lineageTag: 67b93bf5-06ec-5ca0-ab12-106478617a67
+		summarizeBy: none
+		sourceColumn: margin
+
+		annotation SummarizationSetBy = Automatic
+
+	column win
+		dataType: int64
+		formatString: 0
+		lineageTag: 7f851b7f-ad2b-56e1-a643-2df475c9182c
+		summarizeBy: none
+		sourceColumn: win
+
+		annotation SummarizationSetBy = Automatic
+
+	column loss
+		dataType: int64
+		formatString: 0
+		lineageTag: c18eadce-a54a-5d52-82d7-1340ffb4773e
+		summarizeBy: none
+		sourceColumn: loss
+
+		annotation SummarizationSetBy = Automatic
+
+	column overtime
+		dataType: int64
+		formatString: 0
+		lineageTag: a1db30cc-e251-5ff5-906f-881adebf39ef
+		summarizeBy: none
+		sourceColumn: overtime
+
+		annotation SummarizationSetBy = Automatic
+
+	column game_minutes
+		dataType: double
+		formatString: 0.0
+		lineageTag: 0a911090-6663-50a5-a110-8ac58d505c3a
+		summarizeBy: none
+		sourceColumn: game_minutes
+
+		annotation SummarizationSetBy = Automatic
+
+	column fgm
+		dataType: int64
+		formatString: 0
+		lineageTag: 6860e530-6952-5e33-80ac-4f1671386a51
+		summarizeBy: none
+		sourceColumn: fgm
+
+		annotation SummarizationSetBy = Automatic
+
+	column fga
+		dataType: int64
+		formatString: 0
+		lineageTag: 149cdb2a-1449-5c17-8485-39cf54fb65b6
+		summarizeBy: none
+		sourceColumn: fga
+
+		annotation SummarizationSetBy = Automatic
+
+	column fg3m
+		dataType: int64
+		formatString: 0
+		lineageTag: e0dbb9df-a198-5092-9b43-ad7f223cca92
+		summarizeBy: none
+		sourceColumn: fg3m
+
+		annotation SummarizationSetBy = Automatic
+
+	column fg3a
+		dataType: int64
+		formatString: 0
+		lineageTag: 05395701-564b-5d57-a38d-63e6e619c433
+		summarizeBy: none
+		sourceColumn: fg3a
+
+		annotation SummarizationSetBy = Automatic
+
+	column ftm
+		dataType: int64
+		formatString: 0
+		lineageTag: 949a0c2e-f99b-5385-a5b3-9ee33c396743
+		summarizeBy: none
+		sourceColumn: ftm
+
+		annotation SummarizationSetBy = Automatic
+
+	column fta
+		dataType: int64
+		formatString: 0
+		lineageTag: d0a39716-a8e0-500a-bd10-bfc7891d715d
+		summarizeBy: none
+		sourceColumn: fta
+
+		annotation SummarizationSetBy = Automatic
+
+	column orb
+		dataType: int64
+		formatString: 0
+		lineageTag: f7a5a3b3-5442-564e-84e9-e2fc6331a6e6
+		summarizeBy: none
+		sourceColumn: orb
+
+		annotation SummarizationSetBy = Automatic
+
+	column drb
+		dataType: int64
+		formatString: 0
+		lineageTag: 12921c85-2c3e-5187-a2db-61402d73dcb6
+		summarizeBy: none
+		sourceColumn: drb
+
+		annotation SummarizationSetBy = Automatic
+
+	column trb
+		dataType: int64
+		formatString: 0
+		lineageTag: 3da4e18e-3da2-55ee-bdb1-3b2be007fada
+		summarizeBy: none
+		sourceColumn: trb
+
+		annotation SummarizationSetBy = Automatic
+
+	column ast
+		dataType: int64
+		formatString: 0
+		lineageTag: 8b52e9a8-9634-58f1-8908-85be92cf83e9
+		summarizeBy: none
+		sourceColumn: ast
+
+		annotation SummarizationSetBy = Automatic
+
+	column stl
+		dataType: int64
+		formatString: 0
+		lineageTag: 46b41ab0-65bd-5c20-b1d8-41586f7bffbb
+		summarizeBy: none
+		sourceColumn: stl
+
+		annotation SummarizationSetBy = Automatic
+
+	column blk
+		dataType: int64
+		formatString: 0
+		lineageTag: 2f22fac8-5a25-591b-aad9-002cddca1034
+		summarizeBy: none
+		sourceColumn: blk
+
+		annotation SummarizationSetBy = Automatic
+
+	column tov
+		dataType: int64
+		formatString: 0
+		lineageTag: 6bb2992b-bd33-510c-9fbe-e5bc1d9bbc0b
+		summarizeBy: none
+		sourceColumn: tov
+
+		annotation SummarizationSetBy = Automatic
+
+	column pf
+		dataType: int64
+		formatString: 0
+		lineageTag: 2f4a334a-0d22-5790-81e4-a8f51b5e9264
+		summarizeBy: none
+		sourceColumn: pf
+
+		annotation SummarizationSetBy = Automatic
+
+	column opp_fgm
+		dataType: int64
+		formatString: 0
+		lineageTag: 932a3a17-a3cc-555e-b905-4758350c2a56
+		summarizeBy: none
+		sourceColumn: opp_fgm
+
+		annotation SummarizationSetBy = Automatic
+
+	column opp_fga
+		dataType: int64
+		formatString: 0
+		lineageTag: 12231186-84d9-57e3-b3ba-88e5b7a2e251
+		summarizeBy: none
+		sourceColumn: opp_fga
+
+		annotation SummarizationSetBy = Automatic
+
+	column opp_fg3m
+		dataType: int64
+		formatString: 0
+		lineageTag: f36152a6-39a7-5326-bbf4-475ad269cb2c
+		summarizeBy: none
+		sourceColumn: opp_fg3m
+
+		annotation SummarizationSetBy = Automatic
+
+	column opp_fta
+		dataType: int64
+		formatString: 0
+		lineageTag: 5de986fe-8b21-5955-9778-00285cae1f35
+		summarizeBy: none
+		sourceColumn: opp_fta
+
+		annotation SummarizationSetBy = Automatic
+
+	column opp_orb
+		dataType: int64
+		formatString: 0
+		lineageTag: 5fa10f93-86d6-530d-bf22-4bfd629c7c4f
+		summarizeBy: none
+		sourceColumn: opp_orb
+
+		annotation SummarizationSetBy = Automatic
+
+	column opp_drb
+		dataType: int64
+		formatString: 0
+		lineageTag: f050a9d8-161d-59dc-afcf-d440860020b6
+		summarizeBy: none
+		sourceColumn: opp_drb
+
+		annotation SummarizationSetBy = Automatic
+
+	column opp_tov
+		dataType: int64
+		formatString: 0
+		lineageTag: f8475ee4-2a2e-585f-bc76-89c455f47cf4
+		summarizeBy: none
+		sourceColumn: opp_tov
+
+		annotation SummarizationSetBy = Automatic
+
+	column possessions
+		dataType: double
+		formatString: 0.0
+		lineageTag: 2b6d4c73-30b7-5798-82b6-0c50786e949a
+		summarizeBy: none
+		sourceColumn: possessions
+
+		annotation SummarizationSetBy = Automatic
+
+	column opp_possessions
+		dataType: double
+		formatString: 0.0
+		lineageTag: cd9e7c68-e916-5996-9d24-800581d3ff3a
+		summarizeBy: none
+		sourceColumn: opp_possessions
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_team_games = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = "nba_analytics", Kind = "Schema"]}[Data],
+				    View = Dataset{[Name = "pbi_fact_team_games", Kind = "View"]}[Data],
+				    Typed = Table.TransformColumnTypes(View, {{"season", type text}, {"game_id", type text}, {"game_date", type date}, {"game_phase", type text}, {"team", type text}, {"opp", type text}, {"home_away", type text}, {"pts", Int64.Type}, {"opp_pts", Int64.Type}, {"margin", Int64.Type}, {"win", Int64.Type}, {"loss", Int64.Type}, {"overtime", Int64.Type}, {"game_minutes", type number}, {"fgm", Int64.Type}, {"fga", Int64.Type}, {"fg3m", Int64.Type}, {"fg3a", Int64.Type}, {"ftm", Int64.Type}, {"fta", Int64.Type}, {"orb", Int64.Type}, {"drb", Int64.Type}, {"trb", Int64.Type}, {"ast", Int64.Type}, {"stl", Int64.Type}, {"blk", Int64.Type}, {"tov", Int64.Type}, {"pf", Int64.Type}, {"opp_fgm", Int64.Type}, {"opp_fga", Int64.Type}, {"opp_fg3m", Int64.Type}, {"opp_fta", Int64.Type}, {"opp_orb", Int64.Type}, {"opp_drb", Int64.Type}, {"opp_tov", Int64.Type}, {"possessions", type number}, {"opp_possessions", type number}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

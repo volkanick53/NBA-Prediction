@@ -1,0 +1,49 @@
+table dim_team
+	lineageTag: e5811019-3a77-59a4-81d6-54f546a34f3f
+
+	column team
+		dataType: string
+		lineageTag: c65e3087-7bfb-5f71-98db-d9818f985568
+		summarizeBy: none
+		sourceColumn: team
+
+		annotation SummarizationSetBy = Automatic
+
+	column team_name
+		dataType: string
+		lineageTag: 401a3f72-aeaf-5a1a-b7e9-ca7983eebd6b
+		summarizeBy: none
+		sourceColumn: team_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column conference
+		dataType: string
+		lineageTag: b5fbf740-f4ff-5cf7-b097-da62b998411a
+		summarizeBy: none
+		sourceColumn: conference
+
+		annotation SummarizationSetBy = Automatic
+
+	column division
+		dataType: string
+		lineageTag: ac296f93-c4ce-5378-a4f9-b245d4c87328
+		summarizeBy: none
+		sourceColumn: division
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_team = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = "nba_analytics", Kind = "Schema"]}[Data],
+				    View = Dataset{[Name = "pbi_dim_team", Kind = "View"]}[Data],
+				    Typed = Table.TransformColumnTypes(View, {{"team", type text}, {"team_name", type text}, {"conference", type text}, {"division", type text}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

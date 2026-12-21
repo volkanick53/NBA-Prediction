@@ -1,0 +1,42 @@
+table dim_season
+	lineageTag: 510a35e5-2ff1-5327-b9d2-b5eaa821cd1f
+
+	column season
+		dataType: string
+		lineageTag: 63dbd7ed-6e56-5227-911f-d1c00dd5cc42
+		summarizeBy: none
+		sourceColumn: season
+
+		annotation SummarizationSetBy = Automatic
+
+	column season_start_year
+		dataType: int64
+		formatString: 0
+		lineageTag: b1b5f7aa-9f5c-5922-bb49-146967617562
+		summarizeBy: none
+		sourceColumn: season_start_year
+
+		annotation SummarizationSetBy = Automatic
+
+	column season_status
+		dataType: string
+		lineageTag: 0cd6f2b1-36d5-5508-80eb-fe4adf916150
+		summarizeBy: none
+		sourceColumn: season_status
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_season = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = "nba_analytics", Kind = "Schema"]}[Data],
+				    View = Dataset{[Name = "pbi_dim_season", Kind = "View"]}[Data],
+				    Typed = Table.TransformColumnTypes(View, {{"season", type text}, {"season_start_year", Int64.Type}, {"season_status", type text}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

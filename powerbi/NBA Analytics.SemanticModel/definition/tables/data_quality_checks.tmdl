@@ -1,0 +1,106 @@
+table data_quality_checks
+	lineageTag: 9de92cec-9f37-592c-8b89-29b94f3f2ed3
+
+	measure 'Checks Run' = COUNTROWS ( data_quality_checks )
+		formatString: 0
+		displayFolder: Data Quality
+		lineageTag: 00e627bb-6021-5d7a-ab1f-45b2e3314a15
+
+	measure 'Checks Passed' = CALCULATE ( COUNTROWS ( data_quality_checks ), data_quality_checks[status] = "Pass" ) + 0
+		formatString: 0
+		displayFolder: Data Quality
+		lineageTag: 7dfc51c6-4a66-5283-9d23-b5fe7bd4aa8d
+
+	measure 'Check Pass Rate' = DIVIDE ( [Checks Passed], [Checks Run] )
+		formatString: 0%
+		displayFolder: Data Quality
+		lineageTag: 1cbc2717-4aa5-5986-8270-17acc18a11e2
+
+	measure 'Records Checked' = SUM ( data_quality_checks[records_checked] )
+		formatString: #,0
+		displayFolder: Data Quality
+		lineageTag: b7be7c2f-2721-5ba3-816d-1ade28aa20bc
+
+	measure 'Issues Found' = SUM ( data_quality_checks[issues] )
+		formatString: #,0
+		displayFolder: Data Quality
+		lineageTag: a5ac6a1b-b37f-5919-95d2-824076ff8b90
+
+	measure 'Status Color' = IF ( SELECTEDVALUE ( data_quality_checks[status] ) = "Pass", "#1E8E5A", "#D9822B" )
+		displayFolder: Formatting
+		lineageTag: 9e9d8141-6399-50d5-9451-60361304b39f
+
+	column check_order
+		dataType: int64
+		formatString: 0
+		lineageTag: 46c2cac2-8f60-5ea1-85cf-47a26b5901a9
+		summarizeBy: none
+		sourceColumn: check_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column check_name
+		dataType: string
+		lineageTag: 7d4d66d3-10f9-5b88-ba5c-93a9403bdc7b
+		summarizeBy: none
+		sourceColumn: check_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column category
+		dataType: string
+		lineageTag: 5f1f01ff-8a84-5da2-ab02-aba34e5e6a1e
+		summarizeBy: none
+		sourceColumn: category
+
+		annotation SummarizationSetBy = Automatic
+
+	column records_checked
+		dataType: int64
+		formatString: #,0
+		lineageTag: 45e35c8a-fedd-547b-889d-ed961121a506
+		summarizeBy: none
+		sourceColumn: records_checked
+
+		annotation SummarizationSetBy = Automatic
+
+	column issues
+		dataType: int64
+		formatString: #,0
+		lineageTag: a4bf6566-6455-5122-bd2c-aef0652e3ce9
+		summarizeBy: none
+		sourceColumn: issues
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: 6e20d109-05fd-5f7b-b676-b6141f99aa6d
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	column issue_pct
+		dataType: double
+		formatString: 0.000
+		lineageTag: 038c5596-4abf-5445-b978-a548215185f4
+		summarizeBy: none
+		sourceColumn: issue_pct
+
+		annotation SummarizationSetBy = Automatic
+
+	partition data_quality_checks = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = "nba_analytics", Kind = "Schema"]}[Data],
+				    View = Dataset{[Name = "pbi_data_quality_checks", Kind = "View"]}[Data],
+				    Typed = Table.TransformColumnTypes(View, {{"check_order", Int64.Type}, {"check_name", type text}, {"category", type text}, {"records_checked", Int64.Type}, {"issues", Int64.Type}, {"status", type text}, {"issue_pct", type number}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

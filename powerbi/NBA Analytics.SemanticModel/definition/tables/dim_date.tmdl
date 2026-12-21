@@ -1,0 +1,75 @@
+table dim_date
+	lineageTag: fe558282-916c-5838-9c3d-15701a26e5e2
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: dd mmm yyyy
+		lineageTag: 90e1ff66-179f-5ec8-8293-e4495b2f08d6
+		summarizeBy: none
+		sourceColumn: [Date]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 29c50196-50a2-56fc-8328-933d97c4882d
+		summarizeBy: none
+		sourceColumn: [Year]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Month Start'
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: c7dea64d-b97b-51fa-ad17-ca0592a381c6
+		summarizeBy: none
+		sourceColumn: [Month Start]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month
+		dataType: string
+		lineageTag: 486bfd8c-3bbd-5030-855c-e1d52669c9ff
+		summarizeBy: none
+		sourceColumn: [Month]
+		sortByColumn: 'Month Start'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Season Month'
+		dataType: string
+		lineageTag: ad43f957-e185-5803-bec7-13580287676a
+		summarizeBy: none
+		sourceColumn: [Season Month]
+		sortByColumn: 'Season Month Order'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Season Month Order'
+		dataType: int64
+		formatString: 0
+		lineageTag: c69d1d46-c3ba-5d67-a12e-281d89a1a0a3
+		summarizeBy: none
+		sourceColumn: [Season Month Order]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_date = calculated
+		mode: import
+		source =
+				VAR Base = CALENDAR ( DATE ( 2021, 10, 1 ), DATE ( 2027, 7, 31 ) )
+				RETURN
+				    ADDCOLUMNS (
+				        Base,
+				        "Year", YEAR ( [Date] ),
+				        "Month Start", DATE ( YEAR ( [Date] ), MONTH ( [Date] ), 1 ),
+				        "Month", FORMAT ( [Date], "mmm yyyy" ),
+				        "Season Month", FORMAT ( [Date], "mmm" ),
+				        "Season Month Order", IF ( MONTH ( [Date] ) >= 8, MONTH ( [Date] ) - 7, MONTH ( [Date] ) + 5 )
+				    )
+
+	annotation PBI_Id = 76f746c5ef3359878342b5a8189f5902
+

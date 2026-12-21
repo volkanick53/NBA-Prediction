@@ -1,0 +1,36 @@
+relationship beb348f9-42f5-53ee-813d-e2a76a220bcf
+	fromColumn: fact_team_games.team
+	toColumn: dim_team.team
+
+relationship 05a77e6d-9712-5b3f-9258-9f14b12aefdb
+	fromColumn: fact_team_games.season
+	toColumn: dim_season.season
+
+relationship 29e5a70e-ffd1-5e26-9491-b57d1730661e
+	fromColumn: fact_team_games.game_date
+	toColumn: dim_date.Date
+
+relationship 5fc82418-8abd-524e-b8dd-8dbbabf47af5
+	fromColumn: fact_player_games.team
+	toColumn: dim_team.team
+
+relationship f71bd0ee-86e0-5890-b6fd-d040c8ba495b
+	fromColumn: fact_player_games.season
+	toColumn: dim_season.season
+
+relationship 34f94b58-702f-5a51-8ea5-bc652df415cb
+	fromColumn: fact_player_games.game_date
+	toColumn: dim_date.Date
+
+relationship 164d70f6-0205-52cc-9c49-64409a17bd8f
+	fromColumn: fact_player_games.player_id
+	toColumn: dim_player.player_id
+
+relationship 75e40c6d-f9f2-5410-95c8-bd047d77c0ac
+	fromColumn: fact_predictions.season
+	toColumn: dim_season.season
+
+relationship 0165c817-aca0-558f-bc58-1e781af207ac
+	fromColumn: fact_predictions.game_date
+	toColumn: dim_date.Date
+

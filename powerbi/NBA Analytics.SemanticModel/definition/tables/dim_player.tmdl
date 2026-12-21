@@ -1,0 +1,66 @@
+table dim_player
+	lineageTag: d11ec3bd-5d7a-5acc-9a84-9ea926792c1c
+
+	column player_id
+		dataType: string
+		lineageTag: 03495202-b2ab-59cc-ac38-e39bf4d71dd2
+		summarizeBy: none
+		sourceColumn: player_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column player_name
+		dataType: string
+		lineageTag: 4955b7e4-70a1-50ec-85b0-6da17620399a
+		summarizeBy: none
+		sourceColumn: player_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column latest_team
+		dataType: string
+		lineageTag: e82896ff-a6da-5a34-a3c8-aeab0527938c
+		summarizeBy: none
+		sourceColumn: latest_team
+
+		annotation SummarizationSetBy = Automatic
+
+	column first_season
+		dataType: string
+		lineageTag: e4e921c3-aa9c-58b0-904b-397683e2e423
+		summarizeBy: none
+		sourceColumn: first_season
+
+		annotation SummarizationSetBy = Automatic
+
+	column last_season
+		dataType: string
+		lineageTag: 7b8f4c54-3c9c-51af-ae47-6a7278359980
+		summarizeBy: none
+		sourceColumn: last_season
+
+		annotation SummarizationSetBy = Automatic
+
+	column games_in_data
+		dataType: int64
+		formatString: 0
+		lineageTag: 56a78574-62ed-5bff-af7a-c41d163c7829
+		summarizeBy: none
+		sourceColumn: games_in_data
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_player = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = "nba_analytics", Kind = "Schema"]}[Data],
+				    View = Dataset{[Name = "pbi_dim_player", Kind = "View"]}[Data],
+				    Typed = Table.TransformColumnTypes(View, {{"player_id", type text}, {"player_name", type text}, {"latest_team", type text}, {"first_season", type text}, {"last_season", type text}, {"games_in_data", Int64.Type}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+
