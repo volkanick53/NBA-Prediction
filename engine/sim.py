@@ -16,13 +16,20 @@ Design
   market = no-vig probability from the two prices; k = 0.22 for player lines (the factor used on
   the Confidence page), 0.5 for game lines (the game model is better calibrated, and its
   published numbers already contain 25% market).
-* A betting STYLE ("arm") turns tonight's legs into slips: singles, 2-4 leg parlays across games,
-  2/3 and 3/4 systems from the most extreme model-vs-Vegas disagreements, and same-game builders.
+* A betting STYLE ("arm") turns tonight's legs into slips. The agents differ in the coupons they
+  play, not in how much they stake:
+    Careful  2-3 legs at total odds 5-6, 4-5 legs at 15-20, 3/5 and 4/6 systems; $5-20 a slip
+    Bold     2 legs at total odds 5-6, 4-5 legs at 60-70; $10-20 a slip, never below $10
+    Random   the control: singles, parlays, systems and builders with coin-flip legs
+  Every leg of a parlay or system is from a different game. Among all combinations whose total
+  odds fall in the style's range, the one with the highest expected return is played.
+* Stakes (Careful, Bold) shrink as the odds grow and scale with the bankroll; see stake_for().
 * Learning = a multi-armed bandit with Thompson sampling. For every arm the agent keeps the
   return on stake of each night it played it. Each night it draws a plausible ROI for every arm
   from its posterior (Normal, sceptical prior: slightly negative mean) and plays the arms with
-  the best draws. Arms that lose money are drawn low and fade away; arms tried only a few times
-  still get an occasional chance. Only results settled BEFORE a night are used for that night.
+  the best draws. The prior knows that long odds are noisy: a 65.0 coupon loses ~98% of the time
+  even when fairly priced, so a losing streak on it says far less than one at 5.5.
+  Only results settled BEFORE a night are used for that night.
 * The whole season is replayed on every run (deterministic seeds), so there is no state to keep
   and a re-run gives identical results.
 
@@ -56,6 +63,7 @@ START_BANKROLL = 1000.0
 K_PROP, K_GAME = 0.22, 0.5
 SPREAD_TOTAL_PRICE = 1.909           # -110
 BUILDER_CUT = 0.92                   # price multiplier per extra same-game leg
+FLAT_RISK = 0.05                     # Random: share of the bankroll staked per night
 LIVE_FROM = "2026-11-23"             # earlier dates: simulated predictions with closing lines
 STATS = {"pts": "Points", "trb": "Rebounds", "ast": "Assists", "fg3": "3-pointers"}
 SETTLED = ("win", "loss", "push", "void")
@@ -280,25 +288,72 @@ def _builder(L: pd.DataFrame, rng, n_games: int, lo: int, hi: int, arm: str) -> 
     return slips
 
 
-def _value_legs(F: pd.DataFrame, lo: float, hi: float, min_p: float, min_edge: float) -> pd.DataFrame:
-    """Sensible high-odds legs: a real price, a believable probability and a positive edge by our numbers."""
-    return F[(F["price"] >= lo) & (F["price"] <= hi) & (F["p"] >= min_p) & (F["edge"] >= min_edge)]
+@dataclass(frozen=True)
+class Coupon:
+    """Shape of a coupon style: legs, total-odds range and which legs are allowed."""
+    label: str
+    sizes: tuple[int, ...]             # number of legs, each from a different game
+    odds: tuple[float, float]          # total odds (systems: odds of each parlay in it, on average)
+    leg_odds: tuple[float, float]      # price range of a single leg
+    both_sides: bool = False           # may also take the side the numbers call less likely
+    system: int | None = None          # k of a k/n system
+
+
+COUPONS = {
+    "careful_5": Coupon("Parlay · 2-3 legs at 5-6", (2, 3), (5.0, 6.0), (1.4, 2.6)),
+    "careful_15": Coupon("Parlay · 4-5 legs at 15-20", (4, 5), (15.0, 20.0), (1.4, 2.6)),
+    "careful_sys35": Coupon("System 3/5 · 5 games", (5,), (4.5, 8.0), (1.5, 2.4), system=3),
+    "careful_sys46": Coupon("System 4/6 · 6 games", (6,), (8.0, 14.0), (1.5, 2.4), system=4),
+    "bold_2": Coupon("Parlay · 2 legs at 5-6", (2,), (5.0, 6.0), (1.7, 4.0), both_sides=True),
+    "bold_4": Coupon("Parlay · 4 legs at 60-70", (4,), (60.0, 70.0), (1.8, 6.0), both_sides=True),
+    "bold_5": Coupon("Parlay · 5 legs at 60-70", (5,), (60.0, 70.0), (1.8, 6.0), both_sides=True),
+}
+POOL = 24                              # legs considered per night when searching combinations
+
+
+def _coupon_slip(arm: str, L: pd.DataFrame) -> list[Slip]:
+    """The coupon with the highest expected return whose total odds are in the style's range."""
+    c = COUPONS[arm]
+    if not c.both_sides:
+        L = L[~L["alt"]]
+    L = L[L["price"].between(*c.leg_odds)].sort_values(["edge", "leg_id"], ascending=[False, True])
+    n_games = L["game_id"].nunique()
+    if n_games < min(c.sizes):
+        return []
+    # the best legs by expected return, the same number from every game so no game crowds out others
+    L = L.groupby("game_id", sort=False).head(max(2, POOL // n_games)).head(max(POOL, 2 * n_games))
+    price, p = L["price"].to_numpy(float), L["p"].to_numpy(float)
+    game = pd.factorize(L["game_id"])[0]
+    best = None
+    for n in c.sizes:
+        if n_games < n:
+            continue
+        idx = np.array(list(itertools.combinations(range(len(L)), n)))
+        g = np.sort(game[idx], axis=1)
+        idx = idx[(g[:, 1:] != g[:, :-1]).all(axis=1)]           # one leg per game
+        if c.system:
+            subs = list(itertools.combinations(range(n), c.system))
+            odds = np.mean([price[idx[:, k]].prod(axis=1) for k in subs], axis=0)
+            ev = np.mean([(price * p)[idx[:, k]].prod(axis=1) for k in subs], axis=0)
+        else:
+            odds, ev = price[idx].prod(axis=1), (price * p)[idx].prod(axis=1)
+        ok = np.flatnonzero((odds >= c.odds[0]) & (odds <= c.odds[1]))
+        if len(ok):
+            j = ok[np.argmax(ev[ok])]
+            if best is None or ev[j] > best[0]:
+                best = (ev[j], idx[j])
+    if best is None:
+        return []
+    legs = L.iloc[best[1]].to_dict("records")
+    if c.system:
+        return [Slip(arm, "system", legs, combos=list(itertools.combinations(range(len(legs)), c.system)))]
+    return [Slip(arm, "parlay", legs)]
 
 
 def make_slips(arm: str, L: pd.DataFrame, rng) -> list[Slip]:
-    full, L = L, L[~L["alt"]]                          # Bold's arms see both sides of every line
-    if arm == "longshot_single":                     # underdog-priced legs where we still see value
-        return [Slip(arm, "single", [x]) for x in
-                _top(_value_legs(full, 2.3, 6.0, 0.25, 0.04), 3, key="edge")]
-    if arm in ("value_parlay_2", "value_parlay_3"):  # 2-3 value legs from different games -> big price, still +EV
-        n = int(arm[-1])
-        legs = _top(_value_legs(full, 1.8, 3.5, 0.30, 0.04), n, one_per_game=True, key="edge")
-        return [Slip(arm, "parlay", legs)] if len(legs) == n else []
-    if arm == "system_2of4_value":                   # 2-of-4 cover on value legs: high price, survives one miss
-        legs = _top(_value_legs(full, 2.0, 4.5, 0.28, 0.03), 4, one_per_game=True, key="edge")
-        if len(legs) < 4:
-            return []
-        return [Slip(arm, "system", legs, combos=list(itertools.combinations(range(4), 2)))]
+    if arm in COUPONS:
+        return _coupon_slip(arm, L)
+    L = L[~L["alt"]]
     props = L[L["market"].isin(list(STATS))]
     games = L[~L["market"].isin(list(STATS))]
     if arm == "single_props_58":
@@ -334,10 +389,8 @@ def make_slips(arm: str, L: pd.DataFrame, rng) -> list[Slip]:
 ARMS = ["single_props_58", "single_props_55", "single_rebounds", "single_value", "single_games",
         "parlay_2", "parlay_3", "parlay_4", "parlay_favorites", "system_2of3", "system_3of4",
         "builder_small", "builder_big"]
-BOLD_ARMS = ["longshot_single", "value_parlay_2", "value_parlay_3", "system_2of4_value"]
 ARM_LABELS = {
-    "longshot_single": "Longshots · value underdogs", "value_parlay_2": "Value parlay · 2 legs",
-    "value_parlay_3": "Value parlay · 3 legs", "system_2of4_value": "System 2/4 · value legs",
+    **{a: c.label for a, c in COUPONS.items()},
     "single_props_58": "Singles · player lines 58%+", "single_props_55": "Singles · player lines 55%+",
     "single_rebounds": "Singles · rebounds", "single_value": "Singles · best value",
     "single_games": "Singles · game lines", "parlay_2": "Parlay · 2 legs", "parlay_3": "Parlay · 3 legs",
@@ -354,30 +407,40 @@ ARM_LABELS = {
 class AgentSpec:
     name: str
     label: str
-    nightly_risk: float          # share of the bankroll put at risk per night
     max_arms: int                # styles played per night
-    min_draw: float | None       # only play an arm whose drawn ROI is above this (None = always play)
+    stakes: list | None = None   # [(total odds below, $ per $1,000 of bankroll)]; None = flat 5% a night
+    min_stake: float = 1.0
     prior_mean: float = -0.05    # sceptical: assume a style loses ~5% until shown otherwise
-    prior_n: float = 3.0         # prior worth this many nights
+    belief_sd: float = 0.5       # how far a style's true return may plausibly be from prior_mean
     learns: bool = True
     arms: list = field(default_factory=lambda: list(ARMS))   # styles this agent may play
 
 
 AGENTS = [
-    AgentSpec("careful", "Careful", nightly_risk=0.03, max_arms=2, min_draw=0.0),
-    AgentSpec("bold", "Bold", nightly_risk=0.04, max_arms=2, min_draw=None, arms=list(BOLD_ARMS)),
-    AgentSpec("random", "Random (control)", nightly_risk=0.05, max_arms=2, min_draw=None, learns=False),
+    AgentSpec("careful", "Careful", max_arms=2, min_stake=5,
+              stakes=[(8, 20), (14, 10), (np.inf, 5)],
+              arms=["careful_5", "careful_15", "careful_sys35", "careful_sys46"]),
+    AgentSpec("bold", "Bold", max_arms=2, min_stake=10, stakes=[(14, 20), (np.inf, 10)],
+              arms=["bold_2", "bold_4", "bold_5"]),
+    AgentSpec("random", "Random (control)", max_arms=2, learns=False),
 ]
 
 
-def posterior(obs: list[float], spec: AgentSpec) -> tuple[float, float]:
-    """Posterior mean and sd of an arm's ROI per night (Normal, sceptical prior)."""
-    n = len(obs)
-    mean = (spec.prior_n * spec.prior_mean + sum(obs)) / (spec.prior_n + n)
-    s0 = 1.0
-    ss = spec.prior_n * s0 ** 2 + sum((x - mean) ** 2 for x in obs)
-    sd = np.sqrt(ss / (spec.prior_n + n)) / np.sqrt(spec.prior_n + n)
-    return float(mean), float(sd)
+def stake_for(spec: AgentSpec, price: float, bank: float) -> float:
+    """Whole-dollar stake: smaller at longer odds, in proportion to the bankroll, never below min_stake."""
+    base = next(amount for below, amount in spec.stakes if price < below)
+    return max(float(round(base * bank / START_BANKROLL)), spec.min_stake)
+
+
+def posterior(obs: list[float], spec: AgentSpec, arm: str) -> tuple[float, float]:
+    """
+    Posterior mean and sd of an arm's ROI per night (Normal, known noise). One night at total odds
+    O has ROI variance ~O, so the prior is worth O / belief_sd^2 nights: ~22 at 5.5, ~260 at 65.
+    """
+    var = float(np.mean(COUPONS[arm].odds)) if arm in COUPONS else 1.0
+    n0 = var / spec.belief_sd ** 2
+    mean = (n0 * spec.prior_mean + sum(obs)) / (n0 + len(obs))
+    return float(mean), float(np.sqrt(var / (n0 + len(obs))))
 
 
 def _seed(*parts) -> int:
@@ -408,7 +471,7 @@ def _slip_record(spec: AgentSpec, day: str, n: int, s: Slip) -> dict:
 def run_agent(spec: AgentSpec, L: pd.DataFrame):
     """Replay the season night by night. Returns (daily rows, slip rows, per-arm ROI history)."""
     bank = START_BANKROLL
-    history: dict[str, list[float]] = {a: [] for a in ARMS + BOLD_ARMS}       # ROI of each night an arm was played
+    history: dict[str, list[float]] = {a: [] for a in spec.arms}       # ROI of each night an arm was played
     open_slips: list[tuple[str, Slip]] = []
     placed: list[tuple[str, int, Slip]] = []
     daily = []
@@ -420,15 +483,20 @@ def run_agent(spec: AgentSpec, L: pd.DataFrame):
         # 2) tonight's styles: Thompson sampling (or random for the control agent)
         Ld = L[L["date"] == d]
         if spec.learns:
-            draws = {a: float(rng.normal(*posterior(history[a], spec))) for a in spec.arms}
+            draws = {a: float(rng.normal(*posterior(history[a], spec, a))) for a in spec.arms}
         else:
             draws = {a: float(rng.random()) for a in spec.arms}
         ranked = sorted(spec.arms, key=lambda a: -draws[a])
-        chosen = [a for a in ranked if spec.min_draw is None or draws[a] > spec.min_draw][:spec.max_arms]
         # 3) slips
-        night = []
-        for a in chosen:
-            for s in make_slips(a, Ld, rng):
+        night, chosen = [], []
+        for a in ranked:
+            if len(chosen) == spec.max_arms:
+                break
+            slips_a = make_slips(a, Ld, rng)
+            if spec.stakes and not slips_a:         # not enough games tonight: try the next style
+                continue
+            chosen.append(a)
+            for s in slips_a:
                 if not spec.learns:                     # control: same shape, random legs and sides
                     Lm = Ld[~Ld["alt"]]
                     pool = Lm if s.kind != "builder" else Lm[Lm["game_id"] == s.legs[0]["game_id"]]
@@ -439,8 +507,9 @@ def run_agent(spec: AgentSpec, L: pd.DataFrame):
                 night.append(s)
         staked = 0.0
         if night and bank >= 5:
-            per = max(round(bank * spec.nightly_risk / len(night), 2), 1.0)
             for s in night:
+                per = (stake_for(spec, s.price, bank) if spec.stakes
+                       else max(round(bank * FLAT_RISK / len(night), 2), spec.min_stake))
                 if bank - staked < per:
                     break
                 s.stake = per
@@ -491,7 +560,7 @@ def simulate() -> dict[str, pd.DataFrame]:
         out_slips += slips
         for a in spec.arms:
             obs = hist[a]
-            m, _ = posterior(obs, spec)
+            m, _ = posterior(obs, spec, a)
             out_arms.append({"agent": spec.name, "arm": a, "style": ARM_LABELS[a], "nights": len(obs),
                              "avg_roi": round(float(np.mean(obs)), 4) if obs else None,
                              "belief": round(m, 4) if spec.learns else None})

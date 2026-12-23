@@ -32,19 +32,20 @@
 
 <section class="card prose">
   <h3>How the agents decide</h3>
-  <p>Each night an agent picks from 13 betting styles — singles, 2–4 leg parlays, 2/3 and 3/4 systems on the calls
-    where the model disagrees most with Vegas, and same-game bet builders. After every settled night it records how
-    each style did. Before the next night it draws a plausible return for every style from what it has seen
-    (<i>Thompson sampling</i>) and plays the best draws: styles that lose fade away, styles tried only a few times
-    still get an occasional chance.</p>
+  <p>Each agent has its own set of coupon styles and plays two of them a night. For a style it searches all
+    combinations of tonight's bets, one per game, whose total odds fall in the style's range, and plays the one with
+    the best expected return by our numbers. After every settled night it records how each style did. Before the next night it draws a plausible return for every style from what it has seen
+    (<i>Thompson sampling</i>) and plays the best draws: styles that lose fade away, but slowly at long odds, where
+    long losing streaks are normal.</p>
   <ul>
-    <li><b>Careful</b> risks 3% of its bankroll a night on at most 2 styles, and sits out styles it expects to lose on.</li>
-    <li><b>Bold</b> hunts high odds, but only where the numbers still show value: underdog-priced legs, value parlays and 2/4 systems built from legs priced 2.0+ with a positive expected return. It risks 4% a night on 2 styles, every night.</li>
+    <li><b>Careful</b> plays 2–3 leg parlays at total odds of 5–6, 4–5 leg parlays at 15–20, and 3/5 and 4/6 systems. It stakes $20, $10 or $5 per $1,000 of bankroll — less at longer odds, never under $5.</li>
+    <li><b>Bold</b> is bold in its odds, not its stakes: 4–5 leg parlays at total odds of 60–70, or just 2 legs at 5–6. It stakes $10–20 per $1,000 of bankroll, never under $10.</li>
     <li><b>Random</b> picks styles, games and sides by coin flip, risking 5% a night — it shows what luck alone does.</li>
   </ul>
   <p class="hint">Prices: player lines and moneylines use the stored prices; spreads and totals are priced at -110.
     Same-game builders are cut by 8% per extra leg, as sportsbooks shorten correlated parlays. A player who did not
-    play voids his leg.</p>
+    play voids his leg. Nights with too few games for a style are skipped. Slips are settled every day at 12:00 Turkey
+    time, once all of the night's games are over.</p>
 </section>
 
 <div class="grid wide">

@@ -83,7 +83,8 @@ def us_today() -> date_cls:
 
 
 LEAD_MINUTES = 60          # predict the whole slate this long before the first tip-off
-# Cloud Scheduler polls every 15 min, 20:00-06:00 Turkey time (deploy/gcp_deploy.sh).
+# Cloud Scheduler polls every 15 min, 20:00-06:00 Turkey time, and at 12:00 to store the
+# results of the night (deploy/gcp_deploy.sh).
 
 
 def done_marker(out_dir: Path, date_str: str, kind: str = "predicted") -> Path:
@@ -98,9 +99,9 @@ def auto_action(out_dir: Path, now_utc: datetime | None = None) -> str:
                      games are still to start) and today's slate is not predicted yet;
                      catches up if the polling window opens late (e.g. noon ET games)
       * 'results'  - no games today: refresh season results once
-      * 'results_prev' - yesterday's final results are not stored yet: store them first (the
-                     polling window closes before the last games end, so without this they would
-                     only arrive with the next night's prediction run)
+      * 'results_prev' - yesterday's final results are not stored yet: store them and
+                     settle the paper bets. Normally done by the 12:00 Turkey time run (the night
+                     polling closes before the last games end); the evening polls catch up if not
       * 'skip'     - otherwise
     """
     from zoneinfo import ZoneInfo

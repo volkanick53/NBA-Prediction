@@ -6,6 +6,8 @@
 #   Cloud Scheduler  polls every 15 min, 20:00-06:00 Turkey time (all possible NBA
 #                    first tip-offs); the job (--auto) predicts the whole slate once,
 #                    ~1 h before the first tip-off, and exits at once otherwise
+#                    also at 12:00 Turkey time to store the night's results and settle
+#                    the paper bets
 #   Predictions -> BigQuery nba_analytics.pred_games / pred_player_props
 #
 # Safe to re-run: existing resources are kept, the job image is updated.
@@ -73,6 +75,9 @@ schedule() {   # name cron
   fi
 }
 schedule nba-predictions-auto "*/15 20-23,0-5 * * *"
+# noon: every game of the night is final -> store results and settle the paper bets
+# (12:30 is a retry; --auto exits at once when the results are already stored)
+schedule nba-results-noon "0,30 12 * * *"
 # older fixed-time schedules (replaced by the auto schedule)
 for OLD in nba-predictions-morning nba-predictions-pretip; do
   if gcloud scheduler jobs describe "$OLD" --location "$REGION" >/dev/null 2>&1; then

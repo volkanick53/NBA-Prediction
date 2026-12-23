@@ -193,7 +193,7 @@ flowchart LR
     ESPN[ESPN APIs<br/>scores · box scores · rosters<br/>injuries · lines] -->|nightly| CUR[(BigQuery<br/>live season)]
     BQ --> V[(v_player_games)]
     CUR --> V
-    SCH[Cloud Scheduler<br/>every 15 min, 20:00–06:00 TRT] --> JOB[Cloud Run Job] --> V
+    SCH[Cloud Scheduler<br/>every 15 min, 20:00–06:00 TRT<br/>+ 12:00 results] --> JOB[Cloud Run Job] --> V
     JOB -->|1 h before first tip-off| P[(pred_games<br/>pred_player_props)]
     P --> G[(grading views)]
     CUR --> G
